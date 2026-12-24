@@ -48,11 +48,25 @@
   .card button{margin-top:12px;background:#7a2418;padding:8px 44px;font-size:21px;font-weight:700}
   .card .alt{background:#6d6455;font-size:16px;padding:6px 20px}
   @media (min-width:800px){#pad{flex-direction:row-reverse;align-items:center;justify-content:center;min-height:200px}#shots{flex:1}#moves{width:420px}#shots svg{width:58px;height:62px}}
+  #view{position:relative}
+  #mute{position:absolute;left:6px;bottom:6px;z-index:6;width:40px;height:40px;border:0;border-radius:50%;background:#141b30cc;font-size:19px;padding:0}
+  .fx{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
+  .fx .word{position:absolute;left:6%;right:6%;width:fit-content;margin:0 auto;padding:4px 24px;border-radius:24px;background:#141b30ee;top:30%;text-align:center;font-size:clamp(34px,10vw,64px);font-weight:700;color:#ffd54a;text-shadow:0 3px 0 #7a2418,0 0 18px #000a;animation:pop 1.1s ease-out forwards}
+  .fx .word small{display:block;font-size:.45em;color:#fff}
+  .fx.no .word{color:#fff;font-size:clamp(24px,7vw,40px)}
+  .fx.no{animation:red .7s ease-out forwards}
+  .fx i{position:absolute;top:-24px;font-style:normal;font-size:22px;animation:fall 1.3s ease-in forwards}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}40%{transform:scale(1)}75%{opacity:1}100%{transform:translateY(-40px);opacity:0}}
+  @keyframes red{0%{box-shadow:inset 0 0 90px 30px #d32f2fcc}100%{box-shadow:inset 0 0 90px 30px #d32f2f00}}
+  @keyframes fall{to{transform:translateY(105vh) rotate(420deg);opacity:.3}}
+  @keyframes nudge{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+  #over .card.nudge{animation:nudge .45s}
+  @media (prefers-reduced-motion:reduce){.fx i{display:none}.fx .word{animation-name:none}#over .card.nudge{animation:none}}
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="view"><canvas id="c" aria-label="عالم اللعبة"></canvas><div id="over"></div></div>
+  <div id="view"><canvas id="c" aria-label="عالم اللعبة"></canvas><div id="over"></div><button id="mute" type="button" aria-label="كتم الصوت">🔊</button></div>
   <div id="pad">
     <div id="shots"></div>
     <div id="moves">
@@ -281,8 +295,8 @@ function ask(gt){
     const ok=!!b&&opts[+b.dataset.i]===q[1][0];
     over.querySelectorAll(".ch").forEach(x=>{x.disabled=true;if(opts[+x.dataset.i]===q[1][0])x.classList.add("right");});
     gt.locks.shift();
-    if(ok){score+=30;sfx.shoot();}
-    else{if(b)b.classList.add("wrong");hearts--;sfx.bad();gt.locks.push(q);mistakes.push(`${q[0]} <b>${q[1][0]}</b>`);}
+    if(ok){score+=30;good();}
+    else{if(b)b.classList.add("wrong");hearts--;gt.locks.push(q);oops();over.querySelector(".card").classList.add("nudge");mistakes.push(`${q[0]} <b>${q[1][0]}</b>`);}
     over.querySelector(".h").textContent="♥".repeat(Math.max(0,hearts))+"♡".repeat(MAXH-Math.max(0,hearts));
     const dead=hearts<=0;
     document.getElementById("why").innerHTML=`<p><b>${ok?"أحسنت":b?"ليست هذه":"انتهى الوقت"}.</b> ${q[2]}${ok?"":" سيعود هذا السؤال."}${dead?" نفدت قلوبك، فاستعِدها وحاول.":""}</p><button id="ok">التالي</button>`;
@@ -294,7 +308,7 @@ function ask(gt){
   quiz={left:LIMIT,out:()=>answer(null)};
 }
 function openGate(gt){
-  state="play";gt.open=true;checkpoint=gt.x+40;hearts=MAXH;sfx.gate();burst(gt.x,GY-90,"#ffd54a",30);toast("انفتحت البوابة!",2.5);
+  state="play";gt.open=true;checkpoint=gt.x+40;hearts=MAXH;sfx.gate();layer("party",confetti(30),1900);burst(gt.x,GY-90,"#ffd54a",30);toast("انفتحت البوابة!",2.5);
 }
 
 // ===================== المحرك =====================
@@ -318,6 +332,7 @@ function resize(){
 addEventListener("resize",resize);
 
 function build(n){
+  streak=0;
   li=n;hearts=MAXH;gaps=[];plats=[];mons=[];gates=[];boss=null;balls=[];fx=[];shot=null;
   LEVELS[n].parts.forEach((p,s)=>{
     const o=300+s*SEG;
@@ -339,6 +354,7 @@ const groundAt=x=>!gaps.some(([a,b])=>x>a&&x<b);
 // ---------- صوت ----------
 let ac;
 function tone(f,to,d,type="triangle",v=.08){
+  if(muted)return;
   try{ac=ac||new AudioContext();ac.resume();
     const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;
     o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);
@@ -350,6 +366,37 @@ const sfx={jump:()=>tone(300,620,.15),stomp:()=>{tone(200,60,.2,"square");tone(7
   gate:()=>{tone(400,800,.25);setTimeout(()=>tone(600,1200,.3),130)},shoot:()=>tone(900,300,.12),win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f,.25),i*140))};
 
 // ---------- البطاقات ----------
+// ---------- التعزيز ----------
+let streak=0,muted=false;
+try{muted=localStorage.getItem("sayyadMute")==="1";}catch(e){}
+function layer(cls,html,ms){
+  document.querySelectorAll(cls==="party"?".fx.party":".fx.ok,.fx.no").forEach(e=>e.remove());
+  const d=document.createElement("div");d.className="fx "+cls;d.setAttribute("aria-hidden","true");d.innerHTML=html;
+  document.body.append(d);setTimeout(()=>d.remove(),ms);
+}
+function confetti(n){
+  return Array.from({length:n},()=>`<i style="left:${Math.random()*96}%;animation-delay:${Math.random()*.35}s">${["⭐","✨","🎉","🌟"][Math.random()*4|0]}</i>`).join("");
+}
+function good(){
+  streak++;
+  const word=["أحسنت!","رائع!","ممتاز!","بارك الله فيك!","إجابة موفَّقة!"][Math.random()*5|0];
+  const run=streak>=3?`<small>🔥 ${streak} إجابات صحيحة متتالية</small>`:"";
+  layer("ok",`<div class="word">${word}${run}</div>${confetti(streak>=3?28:10)}`,1800);
+  [523,659,784].concat(streak>=3?[1047]:[]).forEach((f,i)=>setTimeout(()=>tone(f,f,.16,"triangle",.09),i*85));
+  if(navigator.vibrate)navigator.vibrate(30);
+}
+function oops(){
+  streak=0;
+  const word=["قريبة! ركِّز في العلّة","لا بأس، حاول ثانية","الغلط بيعلِّم، كمِّل","راجع القاعدة وارجع أقوى"][Math.random()*4|0];
+  layer("no",`<div class="word">${word}</div>`,1300);
+  tone(330,247,.22,"sine",.1);setTimeout(()=>tone(247,165,.35,"sine",.1),170);
+  if(navigator.vibrate)navigator.vibrate([80,40,80]);
+}
+const muteBtn=document.getElementById("mute");
+function showMute(){muteBtn.textContent=muted?"🔇":"🔊";muteBtn.setAttribute("aria-pressed",muted);}
+muteBtn.onclick=()=>{muted=!muted;try{localStorage.setItem("sayyadMute",muted?"1":"0");}catch(e){}showMute();muteBtn.blur();};
+showMute();
+
 function card(html,btn,then,alt){
   const prev=state;state="card";keys.l=keys.r=false;
   over.innerHTML=`<div class="card">${html}<div><button id="ok">${btn}</button>${alt?` <button class="alt" id="alt">${alt[0]}</button>`:""}</div></div>`;
@@ -383,7 +430,7 @@ function startLevel(n){
 }
 function hurt(why,label){
   if(label)mistakes.push(label+": "+why);
-  hearts--;hero.inv=1.8;shake=.35;sfx.bad();
+  hearts--;hero.inv=1.8;shake=.35;oops();
   const after=()=>{
     if(hearts<=0){card(`<h2>غلبك التنوين</h2><p>تعود من آخر بوابة فتحتها.</p>`,"حاول ثانية",()=>{hearts=MAXH;place();});}
   };
@@ -412,7 +459,7 @@ function land(){
   const {k,t}=shot;shot=null;
   const q=t.q;
   if(k===q[3]){
-    score+=50;const solved=`${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]}`;
+    score+=50;good();const solved=`${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]}`;
     burst(t.boss?boss.x:t.gate.x,GY-90,"#f2c14e",26);sfx.gate();
     if(t.boss){
       boss.hp--;boss.i++;boss.hurt=.6;balls=[];boss.cool=2.6;
@@ -425,6 +472,7 @@ function land(){
 }
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=80+Math.random()*260;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,t:.5+Math.random()*.5,c});}}
 function finishLevel(){
+  layer("party",confetti(50),1900);
   if(li<LAST){sfx.win();card(`<h2>أتممتَ ${LEVELS[li].name}</h2><p>رصيدك ${score}</p>`,"المرحلة التالية",()=>startLevel(li+1));}
 }
 function win(){
@@ -480,13 +528,13 @@ function step(dt){
     if(h.ground&&h.x>m.x+40){
       m.dead=true;
       if(m.bad){hurt(m.why,`${word}: ممنوعة من الصرف، وكان يجب أن تدوسها`);return;}
-      score+=20;sfx.shoot();toast(`صحيح. ${word}: ${m.why}`,3);continue;
+      score+=20;good();toast(`صحيح. ${word}: ${m.why}`,3);continue;
     }
     if(Math.abs(h.x-m.x)<40&&h.y>m.y-56&&oy<=m.y+4){
       if(h.vy>0&&oy<=m.y-18){
         // الدوس = حكم بأنها ممنوعة
         h.vy=-520;h.y=m.y-57;m.dead=true;burst(m.x,m.y-40,"#ffd54a",18);
-        if(m.bad){score+=20;sfx.stomp();toast(`صحيح. ${word}: ${m.why}`,3);}
+        if(m.bad){score+=20;sfx.stomp();good();toast(`صحيح. ${word}: ${m.why}`,3);}
         else{hurt(m.why,`${m.word}: تنوينها صحيح، وكان يجب أن تتركها`);return;}
       }else{
         // كل الوحوش تصد بالطريقة نفسها
