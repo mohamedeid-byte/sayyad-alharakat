@@ -39,6 +39,11 @@
   .lesson{text-align:right;font-size:20px;line-height:1.8}
   .lesson dt{font-weight:700;color:#c01461;margin-top:6px}
   .lesson dd{padding-inline-start:12px}
+  .lesson h3{color:#026bb0;margin:8px 0 2px;font-size:21px}
+  .lesson h3 small{font-size:14px;color:#585857;font-weight:400}
+  .lesson .yt{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 12px;border:2px solid #8bb8da;border-radius:12px;background:#f4f9fd;color:#2b2b2a;text-decoration:none;line-height:1.5}
+  .lesson .yt>span:first-child{flex:none;width:34px;height:34px;line-height:34px;border-radius:50%;background:#e51d74;color:#fff;text-align:center;font-size:15px}
+  .lesson .yt small{display:block;font-size:14px;color:#585857}
   .lesson .trap{margin-top:10px;padding:8px 12px;background:#ffeec2;border-radius:10px}
   .quiz{max-width:640px}
   .lockbar{display:flex;justify-content:space-between;font-size:18px;color:#585857}
@@ -311,13 +316,50 @@ const LESSONS=[
   [["١. هل فيه علة منع؟","منتهى الجموع، ألف التأنيث، أو علم أو صفة مع علة أخرى."],["٢. هل فيه «أل» أو هو مضاف؟","إن كان كذلك فجرُّه بالكسرة."],["٣. ما موقعه الإعرابي؟","رفع: ضمة. نصب: فتحة. جر: فتحة. وكلها بلا تنوين."]],
   "المنع لا يغير الموقع الإعرابي، إنما يغير العلامة في الجر ويمنع التنوين."]
 ];
+// أمثلة محلولة: [الجملة، التوجيه]
+const SOLVED=[
+ [["في القاهرةِ مساجدُ كثيرةٌ.","«مساجدُ»: مبتدأ مؤخر مرفوع بالضمة بلا تنوين؛ صيغة منتهى الجموع."],
+  ["سعدتُ ببشرى سارَّةٍ.","«بشرى»: مجرور بالباء وعلامة جره الفتحة المقدرة؛ ألف التأنيث المقصورة."],
+  ["استمعتُ إلى علماءَ أفاضلَ.","«علماءَ»: مجرور بالفتحة لألف التأنيث الممدودة، و«أفاضلَ»: نعت مجرور بالفتحة لمنتهى الجموع."]],
+ [["سلَّمتُ على أحمدَ.","مجرور بالفتحة؛ للعلمية ووزن الفعل."],
+  ["زرتُ بورسعيدَ.","مفعول به منصوب بالفتحة بلا تنوين؛ للعلمية والتركيب المزجي."],
+  ["عدلُ عمرَ مشهورٌ.","«عمرَ»: مضاف إليه مجرور بالفتحة؛ للعلمية والعدل."]],
+ [["مررتُ بطالبٍ أفضلَ من غيرِه.","«أفضلَ»: نعت مجرور بالفتحة؛ للوصفية ووزن الفعل."],
+  ["سقيتُ رجلًا عطشانَ.","«عطشانَ»: نعت منصوب بلا تنوين؛ للوصفية وزيادة الألف والنون."],
+  ["دخلَ الطلابُ مَثنى.","«مَثنى»: حال منصوبة بالفتحة المقدرة؛ للوصفية والعدل."]],
+ [["مشيتُ في شوارعَ واسعةٍ.","بلا «أل» ولا إضافة: جُرَّت بالفتحة."],
+  ["مشيتُ في الشوارعِ الواسعةِ.","دخلتها «أل»: جُرَّت بالكسرة."],
+  ["مشيتُ في شوارعِ المدينةِ.","أُضيفت: جُرَّت بالكسرة."]],
+ [["أثنيتُ على طلابٍ مجتهدينَ.","«طلابٍ» مصروفة؛ ليست على صيغة منتهى الجموع."],
+  ["التقيتُ بإبراهيمَ.","مجرور بالفتحة؛ للعلمية والعجمة."],
+  ["تعلَّمتُ من العلماءِ.","ممنوع جُرَّ بالكسرة؛ لدخول «أل»."]]
+];
+// فيديوهات يوتيوب: [المعرِّف، العنوان، القناة]
+const YT={
+  one:["7UdHgvShtMU","ما يُمنع من الصرف لسبب واحد","خالد عبد العظيم"],
+  plural:["HtfX5_VEdJc","الجزء الأول وصيغة منتهى الجموع","دكتور النحو"],
+  two:["S4d13Fye-eM","الممنوع لعلتين ولعلة واحدة","تعلم لتحقق"],
+  all:["DtARFFDGGrU","العلم والصفة والجمع ومتى يُصرف","عفيف الجابري"],
+  third:["7DG1uEJ25hk","شرح الدرس للصف الثالث الثانوي","أ. طه فريد"],
+  irab:["5VNIRADnbSc","إعراب الممنوع من الصرف: شرح وتدريبات","يلا نذاكر عربي"],
+  farouk:["CXRtEuYuOQ8","شرح الممنوع من الصرف","رضا الفاروق"],
+  easy:["c1vVJorvmHM","الممنوع من الصرف بطريقة سهلة","أ. محمود قنصل"]
+};
+const VIDEOS=[["one","plural"],["two","all"],["all","third"],["irab","all"],["farouk","easy"]];
+function examples(n){
+  return `<div class="lesson"><h3>أمثلة محلولة</h3><dl>${SOLVED[n].map(([t,e])=>`<dt>${t}</dt><dd>${e}</dd>`).join("")}</dl><h3>شاهد الشرح <small>(يحتاج إنترنت)</small></h3>${VIDEOS[n].map(k=>{const[id,t,c]=YT[k];return `<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><span aria-hidden="true">▶</span><span>${t}<small>${c}</small></span></a>`;}).join("")}</div>`;
+}
+// الشرح صفحتان: القاعدة، ثم الأمثلة والفيديوهات
+function lessonCard(head,n,btn,then,skip){
+  card(`${head}${lesson(n)}`,"أمثلة وفيديوهات",()=>card(`${head}${examples(n)}`,btn,then,skip),skip||[btn,then||(()=>{})]);
+}
 function lesson(n){
   const[rule,types,trap]=LESSONS[n];
   return `<div class="lesson"><p>${rule}</p><dl>${types.map(([t,e])=>`<dt>${t}</dt><dd>${e}</dd>`).join("")}</dl><p class="trap"><b>احذر:</b> ${trap}</p></div>`;
 }
 // مراجعة اختيارية من أول اللعبة
 function review(n){
-  card(`<h2>${LEVELS[n].name}</h2><p>شرح ${n+1} من ${LESSONS.length}</p>${lesson(n)}`,
+  lessonCard(`<h2>${LEVELS[n].name}</h2><p>شرح ${n+1} من ${LESSONS.length}</p>`,n,
     n<LAST?"التالي":"ابدأ المغامرة",()=>n<LAST?review(n+1):howto(),n<LAST?["ابدأ المغامرة",howto]:null);
 }
 
@@ -471,7 +513,7 @@ function card(html,btn,then,alt){
   const b=document.getElementById("ok");
   b.onclick=()=>{over.style.display="none";state=prev;then&&then();};
   if(alt)document.getElementById("alt").onclick=()=>{over.style.display="none";state=prev;alt[1]();};
-  setTimeout(()=>b.focus(),50);
+  setTimeout(()=>b.focus({preventScroll:true}),50);
 }
 function toast(t,s=2.4){toastText=t;toastT=s;}
 function title(){
@@ -494,7 +536,7 @@ function howto(){
 }
 function startLevel(n){
   build(n);state="play";try{localStorage.setItem("sayyadLevel",n);}catch(e){}
-  card(`<h2>المرحلة ${n+1}: ${LEVELS[n].name}</h2><p>${LEVELS[n].tip}</p>${lesson(n)}${n===LAST?"<p>وفي آخرها ينتظرك <b>ملك التنوين</b>.</p>":""}`,"هيّا");
+  lessonCard(`<h2>المرحلة ${n+1}: ${LEVELS[n].name}</h2><p>${LEVELS[n].tip}</p>${n===LAST?"<p>في آخرها ينتظرك <b>ملك التنوين</b>.</p>":""}`,n,"هيّا");
 }
 function hurt(why,label){
   if(label)mistakes.push(label+": "+why);
