@@ -336,18 +336,15 @@ const SOLVED=[
 ];
 // فيديوهات يوتيوب: [المعرِّف، العنوان، القناة]
 const YT={
-  one:["7UdHgvShtMU","ما يُمنع من الصرف لسبب واحد","خالد عبد العظيم"],
-  plural:["HtfX5_VEdJc","الجزء الأول وصيغة منتهى الجموع","دكتور النحو"],
-  two:["S4d13Fye-eM","الممنوع لعلتين ولعلة واحدة","تعلم لتحقق"],
-  all:["DtARFFDGGrU","العلم والصفة والجمع ومتى يُصرف","عفيف الجابري"],
-  third:["7DG1uEJ25hk","شرح الدرس للصف الثالث الثانوي","أ. طه فريد"],
-  irab:["5VNIRADnbSc","إعراب الممنوع من الصرف: شرح وتدريبات","يلا نذاكر عربي"],
-  farouk:["CXRtEuYuOQ8","شرح الممنوع من الصرف","رضا الفاروق"],
-  easy:["c1vVJorvmHM","الممنوع من الصرف بطريقة سهلة","أ. محمود قنصل"]
+  p1:["XOTc-isZ_Mg&t=113s","منتهى الجموع وألف التأنيث","دكتورة العربي · من الدقيقة 1:53"],
+  p2:["XOTc-isZ_Mg&t=584s","الممنوع للعلمية","دكتورة العربي · من الدقيقة 9:44"],
+  p3:["XOTc-isZ_Mg&t=1296s","الممنوع للوصفية","دكتورة العربي · من الدقيقة 21:36"],
+  full:["CXRtEuYuOQ8","الشرح الكامل للدرس","رضا الفاروق · 71 دقيقة"],
+  drill:["NQXEmJylooI","تدريب على الدرس","رضا الفاروق · 18 دقيقة"]
 };
-const VIDEOS=[["one","plural"],["two","all"],["all","third"],["irab","all"],["farouk","easy"]];
+const VIDEOS=[["p1","full"],["p2"],["p3"],[],["drill"]];
 function examples(n){
-  return `<div class="lesson"><h3>أمثلة محلولة</h3><dl>${SOLVED[n].map(([t,e])=>`<dt>${t}</dt><dd>${e}</dd>`).join("")}</dl><h3>شاهد الشرح <small>(يحتاج إنترنت)</small></h3>${VIDEOS[n].map(k=>{const[id,t,c]=YT[k];return `<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><span aria-hidden="true">▶</span><span>${t}<small>${c}</small></span></a>`;}).join("")}</div>`;
+  return `<div class="lesson"><h3>أمثلة محلولة</h3><dl>${SOLVED[n].map(([t,e])=>`<dt>${t}</dt><dd>${e}</dd>`).join("")}</dl>${VIDEOS[n].length?`<h3>شاهد الشرح <small>(يحتاج إنترنت)</small></h3>${VIDEOS[n].map(k=>{const[id,t,c]=YT[k];return `<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><span aria-hidden="true">▶</span><span>${t}<small>${c}</small></span></a>`;}).join("")}`:""}</div>`;
 }
 // الشرح صفحتان: القاعدة، ثم الأمثلة والفيديوهات
 function lessonCard(head,n,btn,then,skip){
