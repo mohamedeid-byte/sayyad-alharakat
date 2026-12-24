@@ -78,13 +78,32 @@
   @keyframes nudge{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
   #over .card.nudge{animation:nudge .45s}
   @media (prefers-reduced-motion:reduce){.fx i{display:none}.fx .word{animation-name:none}#over .card.nudge{animation:none}}
+  #qpanel{--fs:inherit;position:absolute;left:8px;right:8px;margin:0 auto;max-width:640px;overflow:hidden;z-index:5;background:#fffffff5;color:#2b2b2a;border:3px solid #c01461;border-radius:16px;padding:calc(8px*var(--fs,1)) 10px;text-align:center;line-height:1.7;box-shadow:0 8px 24px #0006}
+  #qpanel[hidden],#qchoices[hidden]{display:none}
+  #qpanel .lockbar{font-size:calc(16px*var(--fs,1));line-height:1.4}
+  #qpanel .lockbar .clock{font-size:calc(20px*var(--fs,1))}
+  #qpanel .stem{font-size:calc(20px*var(--fs,1));line-height:1.7;margin:0;padding:calc(7px*var(--fs,1)) 10px}
+  #qpanel .tbar{margin:3px 0 calc(7px*var(--fs,1));height:7px}
+  #qpanel .fb{margin:calc(7px*var(--fs,1)) 0 0;padding:calc(6px*var(--fs,1)) 10px;border-radius:12px;text-align:right;font-size:calc(18px*var(--fs,1));line-height:1.6}
+  #qpanel .fb.yes{background:#eef8da;border:2px solid #4d760c}
+  #qpanel .fb.nope{background:#fbe0dc;border:2px solid #9c2b20}
+  #qchoices{display:grid;gap:calc(7px*var(--fs,1));direction:rtl;width:100%;max-width:640px;margin:0 auto}
+  #qchoices.two{grid-template-columns:1fr 1fr}
+  #qchoices button{display:flex;align-items:center;gap:8px;min-height:calc(52px*var(--fs,1));padding:calc(5px*var(--fs,1)) 10px;font-size:calc(19px*var(--fs,1));text-align:right;line-height:1.45;background:#f4f9fd;color:#2b2b2a;border:2px solid #8bb8da}
+  #qchoices button .k{flex:none;width:1.6em;height:1.6em;line-height:1.5em;border-radius:50%;background:#026bb0;color:#f5aa00;font-weight:700;text-align:center}
+  #qchoices button.right{background:#e3f3c6;border-color:#4d760c;font-weight:700}
+  #qchoices button.wrong{background:#f6cfc9;border-color:#9c2b20}
+  @media (max-height:560px){#qchoices{grid-template-columns:1fr 1fr}}
+  #app.asking #moves,#app.asking #shots{display:none}
+  @media (min-width:800px){#app.asking #pad{flex-direction:column}}
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="view"><canvas id="c" aria-label="عالم اللعبة"></canvas><div id="over"></div><button id="mute" type="button" aria-label="كتم الصوت">🔊</button></div>
+  <div id="view"><canvas id="c" aria-label="عالم اللعبة"></canvas><div id="over"></div><div id="qpanel" hidden></div><button id="mute" type="button" aria-label="كتم الصوت">🔊</button></div>
   <div id="pad">
     <div id="shots"></div>
+    <div id="qchoices" hidden></div>
     <div id="moves">
       <button class="mv" id="bL" aria-label="تقدّم لليسار">◀</button>
       <button class="jump" id="bJ">نُطّ</button>
@@ -298,33 +317,41 @@ function review(n){
 
 // ---------- أقفال البوابة ----------
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+function closeQuiz(){
+  quiz=null;
+  document.getElementById("qpanel").hidden=true;
+  const c=document.getElementById("qchoices");c.hidden=true;c.innerHTML="";
+  if(document.getElementById("app").classList.contains("asking")){document.getElementById("app").classList.remove("asking");resize();}
+}
+// السؤال يظهر فوق المشهد، والاختيارات مكان أزرار الحركات
 function ask(gt){
-  if(!gt.locks.length){openGate(gt);return;}
-  state="card";keys.l=keys.r=false;
+  if(!gt.locks.length){closeQuiz();openGate(gt);return;}
+  state="play";keys.l=keys.r=false;leap=null;jumpBuf=0;toastT=0;
   const q=gt.locks[0],opts=shuffle(q[1]),n=LOCKS-gt.locks.length+1;
-  const steps=Array.from({length:LOCKS},(_,i)=>i<n-1?`<li class="done">✓</li>`:i===n-1?`<li class="now" aria-current="step">${i+1}</li>`:`<li>🔒</li>`).join("");
   const stem=q[0].replace(/«[^»]+»/g,m=>`<mark>${m}</mark>`).replace(/\.{4,}|…+/g,'<span class="blank">؟</span>');
-  over.innerHTML=`<div class="card quiz"><div class="lockbar"><span class="clock">⏱ ${LIMIT}</span><span>القفل ${n} من ${LOCKS}</span><span class="h">${"♥".repeat(hearts)}${"♡".repeat(MAXH-hearts)}</span></div>
-    <div class="tbar" aria-hidden="true"><i></i></div><ol class="steps" aria-hidden="true">${steps}</ol>
-    <p class="stem">${stem}</p><div class="choices">${opts.map((o,i)=>`<button class="ch" data-i="${i}"><span class="k">${"أبجد"[i]}</span><span>${o}</span></button>`).join("")}</div><div id="why" aria-live="polite"></div></div>`;
-  over.style.display="flex";
+  const panel=document.getElementById("qpanel"),box=document.getElementById("qchoices");
+  panel.innerHTML=`<div class="lockbar"><span class="clock">⏱ ${LIMIT}</span><span>القفل ${n} من ${LOCKS}</span></div><div class="tbar" aria-hidden="true"><i></i></div><p class="stem">${stem}</p><div id="why" aria-live="polite"></div>`;
+  box.innerHTML=opts.map((o,i)=>`<button class="ch" data-i="${i}"><span class="k">${"أبجد"[i]}</span><span>${o}</span></button>`).join("");
+  box.classList.toggle("two",opts.every(o=>o.length<=14));
+  panel.hidden=box.hidden=false;panel.scrollTop=0;
+  document.getElementById("app").classList.add("asking");shotsEl.classList.remove("ready");resize();
   // b = null يعني انتهى الوقت
   const answer=b=>{
-    quiz=null;
+    if(quiz.done)return;quiz.done=true;
     const ok=!!b&&opts[+b.dataset.i]===q[1][0];
-    over.querySelectorAll(".ch").forEach(x=>{x.disabled=true;if(opts[+x.dataset.i]===q[1][0])x.classList.add("right");});
+    box.querySelectorAll(".ch").forEach(x=>{x.disabled=true;if(opts[+x.dataset.i]===q[1][0])x.classList.add("right");});
     gt.locks.shift();
-    if(ok){score+=30;good();}
-    else{if(b)b.classList.add("wrong");hearts--;gt.locks.push(q);oops();over.querySelector(".card").classList.add("nudge");mistakes.push(`${q[0]} <b>${q[1][0]}</b>`);}
-    over.querySelector(".h").textContent="♥".repeat(Math.max(0,hearts))+"♡".repeat(MAXH-Math.max(0,hearts));
+    if(ok){score+=30;good();sfx.gate();burst(gt.x,GY-90,"#78b517",22);}
+    else{if(b)b.classList.add("wrong");hearts--;shake=.3;gt.locks.push(q);oops();mistakes.push(`${q[0]} <b>${q[1][0]}</b>`);}
     const dead=hearts<=0;
-    document.getElementById("why").innerHTML=`<p class="fb ${ok?"yes":"nope"}"><b>${ok?"أحسنت":b?"ليست هذه":"انتهى الوقت"}.</b> ${q[2]}${ok?"":" سيعود هذا السؤال."}${dead?" نفدت قلوبك، فاستعِدها وحاول.":""}</p><button id="ok">التالي</button>`;
-    const nx=document.getElementById("ok");
-    nx.onclick=()=>{if(dead)hearts=MAXH;over.style.display="none";state="play";ask(gt);};
-    nx.focus({preventScroll:true});nx.scrollIntoView({block:"nearest"});
+    document.getElementById("why").innerHTML=`<p class="fb ${ok?"yes":"nope"}"><b>${ok?"أحسنت":b?"ليست هذه":"انتهى الوقت"}.</b> ${q[2]}${ok?"":" سيعود هذا السؤال."}${dead?" نفدت قلوبك، فاستعِدها وحاول.":""}</p>`;
+    // ننتقل تلقائيًا: أسرع بعد الصح، وأبطأ بعد الغلط ليُقرأ الشرح
+    quiz.wait=ok?1.5:4.5;
+    quiz.next=()=>{if(dead)hearts=MAXH;ask(gt);};
+    fitQuiz();
   };
-  over.querySelectorAll(".ch").forEach(b=>b.onclick=()=>answer(b));
-  quiz={left:LIMIT,out:()=>answer(null)};
+  box.querySelectorAll(".ch").forEach(b=>b.onclick=()=>answer(b));
+  quiz={left:LIMIT,done:false,out:()=>answer(null)};
 }
 function openGate(gt){
   state="play";gt.open=true;checkpoint=gt.x+40;hearts=MAXH;sfx.gate();layer("party",confetti(30),1900);burst(gt.x,GY-90,"#f5aa00",30);toast("انفتحت البوابة!",2.5);
@@ -339,19 +366,34 @@ const H=540,GY=430,SEG=1500;
 let W=960,scale=1,state="title",li=0,hearts=3,score=0,time=0,shake=0;
 let hero,cam=0,gaps,plats,mons,gates,boss,balls,fx,shot,checkpoint,mistakes=[],toastText="",toastT=0;
 const keys={l:false,r:false};
-let jumpBuf=0,coyote=0;
+let jumpBuf=0,coyote=0,leap=null;
 const MAXH=4;
 
+// السؤال كله ظاهر دائمًا: نصغّر الخط تدريجيًّا بدل التمرير
+let fitting=false;
+function fitQuiz(){
+  const app=document.getElementById("app"),panel=document.getElementById("qpanel");
+  fitting=true;
+  for(let f=1;;f-=.05){
+    app.style.setProperty("--fs",f.toFixed(2));resize();
+    const view=cv.parentElement.clientHeight,top=view<460?4:Math.round(64*scale/Math.min(2,devicePixelRatio||1));
+    panel.style.top=`${top}px`;panel.style.maxHeight=`${view-top-4}px`;
+    if(f<=.5||(panel.scrollHeight<=panel.clientHeight+1&&app.scrollHeight<=app.clientHeight+1))break;
+  }
+  panel.scrollTop=0;fitting=false;
+}
 function resize(){
   const r=cv.parentElement.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
   cv.width=r.width*d;cv.height=r.height*d;
   // نضمن عرضًا منطقيًّا لا يقل عن 520 حتى تظهر الجمل على الموبايل
   scale=Math.min(cv.height/H,cv.width/480);W=cv.width/scale;
+  if(fitting)return;
+  if(!document.getElementById("qpanel").hidden)fitQuiz();
 }
 addEventListener("resize",resize);
 
 function build(n){
-  streak=0;
+  streak=0;closeQuiz();leap=null;
   li=n;hearts=MAXH;gaps=[];plats=[];mons=[];gates=[];boss=null;balls=[];fx=[];shot=null;
   LEVELS[n].parts.forEach((p,s)=>{
     const o=300+s*SEG;
@@ -366,7 +408,7 @@ function build(n){
 }
 function place(){
   hero={x:checkpoint,y:GY,vy:0,ground:true,face:1,inv:1.5,step:0};
-  cam=Math.max(0,hero.x-W*.3);balls=[];shot=null;jumpBuf=0;toastT=0;keys.l=keys.r=false;
+  cam=Math.max(0,hero.x-W*.3);balls=[];shot=null;leap=null;jumpBuf=0;toastT=0;keys.l=keys.r=false;
 }
 const groundAt=x=>!gaps.some(([a,b])=>x>a&&x<b);
 
@@ -437,6 +479,7 @@ function title(){
 }
 function howto(){
   card(`<h2>طريقك كصيّاد</h2><ul>
+    <li><b>باللمس:</b> اسحب لأعلى لتنط من فوق الكلمة، ولأسفل لتدوسها، ويمينًا أو يسارًا لتمشي.</li>
     <li><b>كل وحش يسد طريقك، فاحكم على كلمته:</b></li>
     <li>ممنوعة من الصرف؟ <b>دُس على رأسه</b>.</li>
     <li>تنوينها صحيح؟ <b>نُطّ من فوقه</b> وانزل بعده.</li>
@@ -505,23 +548,25 @@ function step(dt){
   time+=dt;shake-=dt;toastT-=dt;
   for(const f of fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=600*dt;}
   fx=fx.filter(f=>f.t>0);
-  if(quiz){
+  if(quiz&&!quiz.done){
     quiz.left=Math.max(0,quiz.left-dt);
-    const c=over.querySelector(".clock");if(c){c.textContent=`⏱ ${Math.ceil(quiz.left)}`;c.classList.toggle("low",quiz.left<=10);}
-    const bar=over.querySelector(".tbar i");if(bar){bar.style.width=`${quiz.left/LIMIT*100}%`;bar.classList.toggle("low",quiz.left<=10);}
+    const c=document.querySelector("#qpanel .clock");if(c){c.textContent=`⏱ ${Math.ceil(quiz.left)}`;c.classList.toggle("low",quiz.left<=10);}
+    const bar=document.querySelector("#qpanel .tbar i");if(bar){bar.style.width=`${quiz.left/LIMIT*100}%`;bar.classList.toggle("low",quiz.left<=10);}
     if(quiz.left===0)quiz.out();
   }
   if(state!=="play")return;
+  if(quiz&&quiz.done&&(quiz.wait-=dt)<=0)quiz.next();
   const tg=target();
   if(tg&&!tg.boss&&!tg.left&&!shot){
     tg.gate.time-=dt;
     if(tg.gate.time<=0){const q=tg.q;tg.gate.time=LIMIT;hurt(q[4],`انتهى الوقت: ${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]}`);return;}
   }
   const h=hero;h.inv-=dt;jumpBuf-=dt;
-  const dir=(keys.l?1:0)-(keys.r?1:0);   // التقدّم نحو اليسار
+  const dir=quiz?0:leap?leap.dir:(keys.l?1:0)-(keys.r?1:0);   // التقدّم نحو اليسار
   if(dir){h.face=dir;h.step+=dt*11;}
   const ox=h.x,oy=h.y;
-  h.x=Math.max(30,h.x+dir*270*dt);
+  h.x=Math.max(30,h.x+(leap&&leap.vx!=null?leap.vx:dir*270)*dt);if(leap)leap.t+=dt;
+  if(quiz)jumpBuf=0;
   const gt=gates.find(q=>!q.open);
   if(gt&&h.x>gt.x-44)h.x=gt.x-44;
   if(boss&&h.x>boss.x-130)h.x=boss.x-130;
@@ -535,14 +580,17 @@ function step(dt){
     if(groundAt(h.x)&&oy<=GY+1&&h.y>=GY){h.y=GY;h.vy=0;h.ground=true;}
   }
   if(h.y>GY+4&&!groundAt(h.x)&&!groundAt(ox))h.x=Math.max(h.x,gaps.find(([a,b])=>ox>a&&ox<b)?.[0]??h.x);
+  if(leap&&h.ground&&leap.t>.1)leap=null;
   if(h.y>H+80){
+    leap=null;
     const gap=gaps.find(([a,b])=>h.x>=a-30&&h.x<=b+30);
     sfx.bad();shake=.3;
     h.x=gap?gap[0]-60:checkpoint;h.y=GY;h.vy=0;h.inv=1.5;toast("سقطت! نُطّ فوق الهوّة");
   }
   for(const m of mons){
     if(m.dead)continue;
-    m.x+=m.dir*22*dt;if(Math.abs(m.x-m.home)>55){m.dir=-m.dir;m.x=m.home+Math.sign(m.x-m.home)*55;}
+    const aimed=leap&&leap.m===m;
+    if(!aimed)m.x+=m.dir*22*dt;if(Math.abs(m.x-m.home)>55){m.dir=-m.dir;m.x=m.home+Math.sign(m.x-m.home)*55;}
     const word=m.word.replace(/[\u064B-\u064D]/,"");
     // نطّ من فوقها ونزل بعدها = حكم بأن تنوينها صحيح
     if(h.ground&&h.x>m.x+40){
@@ -550,10 +598,10 @@ function step(dt){
       if(m.bad){hurt(m.why,`${word}: ممنوعة من الصرف، وكان يجب أن تدوسها`);return;}
       score+=20;good();toast(`صحيح. ${word}: ${m.why}`,3);continue;
     }
-    if(Math.abs(h.x-m.x)<40&&h.y>m.y-56&&oy<=m.y+4){
+    if(!(aimed&&(leap.kind==="over"||h.vy<=0))&&Math.abs(h.x-m.x)<40&&h.y>m.y-56&&oy<=m.y+4){
       if(h.vy>0&&oy<=m.y-18){
         // الدوس = حكم بأنها ممنوعة
-        h.vy=-520;h.y=m.y-57;m.dead=true;burst(m.x,m.y-40,"#f5aa00",18);
+        h.vy=-520;h.y=m.y-57;m.dead=true;leap=null;burst(m.x,m.y-40,"#f5aa00",18);
         if(m.bad){score+=20;sfx.stomp();good();toast(`صحيح. ${word}: ${m.why}`,3);}
         else{hurt(m.why,`${m.word}: تنوينها صحيح، وكان يجب أن تتركها`);return;}
       }else{
@@ -670,6 +718,7 @@ function drawGate(q){
   }
   for(const d of[-48,30])rr(x+d,GY-230,18,230,4,"#4a4058","#241d30");
   rr(x-58,GY-250,116,30,10,"#4a4058","#241d30");
+  if(!q.open&&q.solved)for(let i=0;i<LOCKS;i++){const done=i<LOCKS-q.locks.length;circle(x-52+i*26,GY-196,11,done?"#78b517":"#585857");text(done?"✓":String(i+1),x-52+i*26,GY-190,16,"#ffffff");}
   if(!q.open)text("؟",x,GY-92+q.drop,44,"#f5aa00");else q.drop=Math.min(200,q.drop+5);
 }
 function draw(){
@@ -721,10 +770,34 @@ function hold(id,on,off){
 hold("bL",()=>keys.l=true,()=>keys.l=false);
 hold("bR",()=>keys.r=true,()=>keys.r=false);
 hold("bJ",()=>jumpBuf=.2);
-cv.addEventListener("pointerdown",()=>jumpBuf=.2);
+// السحب: لأعلى تنط من فوق الكلمة، لأسفل تدوسها، يمينًا أو يسارًا تمشي
+function swipeJump(kind,dir){
+  if(state!=="play"||quiz||leap||coyote<=0)return;
+  const h=hero,m=dir>0&&mons.find(o=>!o.dead&&o.x-h.x>0&&o.x-h.x<280);
+  if(kind==="stomp"){
+    if(!m)return;
+    leap={kind,m,dir:1,t:0,vx:(m.x-h.x)/.72};
+  }else leap={kind:"over",m,dir,t:0,vx:m?(m.x+95-h.x)/.8:null};
+  h.vy=-800;h.ground=false;coyote=0;jumpBuf=0;h.face=leap.dir;sfx.jump();
+}
+let touch=null;
+const stopWalk=()=>{keys.l=keys.r=false;};
+cv.addEventListener("pointerdown",e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}touch={id:e.pointerId,x:e.clientX,y:e.clientY,used:false};});
+cv.addEventListener("pointermove",e=>{
+  if(!touch||e.pointerId!==touch.id)return;
+  const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
+  if(Math.abs(dy)>34&&Math.abs(dy)>Math.abs(dx)*.6){
+    stopWalk();swipeJump(dy<0?"over":"stomp",dx>30?-1:1);
+    touch.used=true;touch.x=e.clientX;touch.y=e.clientY;
+  }else if(Math.abs(dx)>22&&Math.abs(dy)<28){touch.used=true;keys.l=dx<0;keys.r=dx>0;}
+});
+for(const ev of["pointerup","pointercancel","lostpointercapture"])cv.addEventListener(ev,e=>{
+  if(!touch||e.pointerId!==touch.id)return;
+  if(ev==="pointerup"&&!touch.used)jumpBuf=.2;
+  touch=null;stopWalk();
+});
 addEventListener("keydown",e=>{
-  const ch=over.style.display==="flex"&&over.querySelectorAll(".ch")[(+e.key||"١٢٣٤".indexOf(e.key)+1)-1];
-  if(ch&&!e.repeat){ch.click();return;}
+  if(quiz){const ch=document.querySelectorAll("#qchoices .ch")[(+e.key||"١٢٣٤".indexOf(e.key)+1)-1];if(ch&&!e.repeat)ch.click();return;}
   if(state!=="play")return;
   if(e.code==="ArrowLeft")keys.l=true;else if(e.code==="ArrowRight")keys.r=true;
   else if(e.code==="Space"||e.code==="ArrowUp"){if(!e.repeat)jumpBuf=.2;}
