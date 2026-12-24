@@ -39,11 +39,27 @@
   .lockbar .clock{font-size:22px;font-weight:700;color:#231a0c}
   .lockbar .clock.low{color:#c0392b}
   .lockbar .h{color:#c0392b;font-size:24px}
-  .stem{font-size:24px;font-weight:700;margin:6px 0 10px}
-  .choices{display:grid;gap:8px}
-  .card .choices button{margin:0;padding:8px 12px;font-size:21px;font-weight:400;background:#fffaf0;color:#231a0c;border:2px solid #b89a63}
+  .lockbar{align-items:center}
+  .tbar{height:9px;margin:6px 0 10px;background:#e3d6b8;border-radius:9px;overflow:hidden}
+  .tbar i{display:block;height:100%;width:100%;background:#2f8f5b;border-radius:9px}
+  .tbar i.low{background:#c0392b}
+  .steps{display:flex;justify-content:center;gap:10px;list-style:none;margin:0 0 10px;padding:0}
+  .steps li{width:34px;height:34px;line-height:34px;border-radius:50%;background:#e3d6b8;color:#6d6455;font-size:16px;text-align:center}
+  .steps li.done{background:#2f8f5b;color:#fff}
+  .steps li.now{background:#2a355f;color:#ffd54a;box-shadow:0 0 0 3px #ffd54a;font-weight:700}
+  .stem{font-size:23px;font-weight:700;line-height:1.9;margin:0 0 12px;padding:10px 14px;background:#fff6dc;border-inline-start:6px solid #7a2418;border-radius:12px;text-align:right}
+  .stem mark{background:#ffe08a;color:#231a0c;border-radius:6px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .blank{padding:0 14px;border:2px dashed #7a2418;border-radius:8px;background:#fff;color:#7a2418}
+  .choices{display:grid;gap:9px}
+  .card .choices button{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;font-size:21px;font-weight:400;text-align:right;background:#fffaf0;color:#231a0c;border:2px solid #b89a63;border-radius:14px;box-shadow:0 3px 0 #b89a6366}
+  .card .choices button .k{flex:none;width:32px;height:32px;line-height:30px;border-radius:50%;background:#2a355f;color:#ffd54a;font-size:18px;font-weight:700;text-align:center}
   .card .choices button.right{background:#cdeccf;border-color:#1f6b47;font-weight:700}
+  .card .choices button.right .k{background:#1f6b47;color:#fff}
   .card .choices button.wrong{background:#f6cfc9;border-color:#9c2b20}
+  .card .choices button.wrong .k{background:#9c2b20;color:#fff}
+  .card .fb{margin-top:12px;padding:10px 14px;border-radius:12px;text-align:right}
+  .card .fb.yes{background:#dff2e0;border:2px solid #1f6b47}
+  .card .fb.nope{background:#fbe0dc;border:2px solid #9c2b20}
   .ribbon{margin:6px -8px 12px;padding:8px 6px;font-size:clamp(20px,6.2vw,32px);white-space:nowrap;font-weight:700;color:#ffe08a;background:linear-gradient(90deg,#3a1248,#8e1555,#3a1248);border-block:4px solid #f2c14e;border-radius:6px;text-shadow:0 3px 0 #000a;box-shadow:0 6px 16px #0005}
   .card button{margin-top:12px;background:#7a2418;padding:8px 44px;font-size:21px;font-weight:700}
   .card .alt{background:#6d6455;font-size:16px;padding:6px 20px}
@@ -286,8 +302,11 @@ function ask(gt){
   if(!gt.locks.length){openGate(gt);return;}
   state="card";keys.l=keys.r=false;
   const q=gt.locks[0],opts=shuffle(q[1]),n=LOCKS-gt.locks.length+1;
-  over.innerHTML=`<div class="card quiz"><div class="lockbar"><span>القفل ${n} من ${LOCKS}</span><span class="clock">⏱ ${LIMIT}</span><span class="h">${"♥".repeat(hearts)}${"♡".repeat(MAXH-hearts)}</span></div>
-    <p class="stem">${q[0]}</p><div class="choices">${opts.map((o,i)=>`<button class="ch" data-i="${i}">${o}</button>`).join("")}</div><div id="why"></div></div>`;
+  const steps=Array.from({length:LOCKS},(_,i)=>i<n-1?`<li class="done">✓</li>`:i===n-1?`<li class="now" aria-current="step">${i+1}</li>`:`<li>🔒</li>`).join("");
+  const stem=q[0].replace(/«[^»]+»/g,m=>`<mark>${m}</mark>`).replace(/\.{4,}|…+/g,'<span class="blank">؟</span>');
+  over.innerHTML=`<div class="card quiz"><div class="lockbar"><span class="clock">⏱ ${LIMIT}</span><span>القفل ${n} من ${LOCKS}</span><span class="h">${"♥".repeat(hearts)}${"♡".repeat(MAXH-hearts)}</span></div>
+    <div class="tbar" aria-hidden="true"><i></i></div><ol class="steps" aria-hidden="true">${steps}</ol>
+    <p class="stem">${stem}</p><div class="choices">${opts.map((o,i)=>`<button class="ch" data-i="${i}"><span class="k">${"أبجد"[i]}</span><span>${o}</span></button>`).join("")}</div><div id="why" aria-live="polite"></div></div>`;
   over.style.display="flex";
   // b = null يعني انتهى الوقت
   const answer=b=>{
@@ -299,7 +318,7 @@ function ask(gt){
     else{if(b)b.classList.add("wrong");hearts--;gt.locks.push(q);oops();over.querySelector(".card").classList.add("nudge");mistakes.push(`${q[0]} <b>${q[1][0]}</b>`);}
     over.querySelector(".h").textContent="♥".repeat(Math.max(0,hearts))+"♡".repeat(MAXH-Math.max(0,hearts));
     const dead=hearts<=0;
-    document.getElementById("why").innerHTML=`<p><b>${ok?"أحسنت":b?"ليست هذه":"انتهى الوقت"}.</b> ${q[2]}${ok?"":" سيعود هذا السؤال."}${dead?" نفدت قلوبك، فاستعِدها وحاول.":""}</p><button id="ok">التالي</button>`;
+    document.getElementById("why").innerHTML=`<p class="fb ${ok?"yes":"nope"}"><b>${ok?"أحسنت":b?"ليست هذه":"انتهى الوقت"}.</b> ${q[2]}${ok?"":" سيعود هذا السؤال."}${dead?" نفدت قلوبك، فاستعِدها وحاول.":""}</p><button id="ok">التالي</button>`;
     const nx=document.getElementById("ok");
     nx.onclick=()=>{if(dead)hearts=MAXH;over.style.display="none";state="play";ask(gt);};
     nx.focus({preventScroll:true});nx.scrollIntoView({block:"nearest"});
@@ -489,6 +508,7 @@ function step(dt){
   if(quiz){
     quiz.left=Math.max(0,quiz.left-dt);
     const c=over.querySelector(".clock");if(c){c.textContent=`⏱ ${Math.ceil(quiz.left)}`;c.classList.toggle("low",quiz.left<=10);}
+    const bar=over.querySelector(".tbar i");if(bar){bar.style.width=`${quiz.left/LIMIT*100}%`;bar.classList.toggle("low",quiz.left<=10);}
     if(quiz.left===0)quiz.out();
   }
   if(state!=="play")return;
