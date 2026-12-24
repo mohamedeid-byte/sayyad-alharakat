@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#01395f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="صيّاد الحركات">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>الممنوع من الصرف</title>
 <meta name="claude:search" content="لعبة مغامرة عربية لتعليم الممنوع من الصرف في النحو. يجري اللاعب وينط، ويحكم على كلمات منوَّنة، ويفتح البوابات بالحركة الصحيحة وأسئلة اختيار من متعدد. تعمل باللمس ولوحة المفاتيح.">
 <style>
@@ -813,6 +819,8 @@ function loop(now){
   step(dt);draw();requestAnimationFrame(loop);
 }
 resize();title();requestAnimationFrame(loop);
+// تطبيق الويب: يعمل بلا إنترنت بعد أول فتح
+if("serviceWorker" in navigator&&/^(https:|http:\/\/localhost)/.test(location.href))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>
