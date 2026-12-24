@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>الممنوع من الصرف</title>
+<meta name="claude:search" content="لعبة مغامرة عربية لتعليم الممنوع من الصرف في النحو. يجري اللاعب وينط، ويحكم على كلمات منوَّنة، ويفتح البوابات بالحركة الصحيحة وأسئلة اختيار من متعدد. تعمل باللمس ولوحة المفاتيح.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0b1020;color:#fdf3dc;font-family:"Geeza Pro","Noto Naskh Arabic",Tahoma,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  #app{height:100%;height:100dvh;display:flex;flex-direction:column;max-width:1100px;margin:0 auto}
+  #view{flex:1;min-height:0;position:relative}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #pad{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#141b33;display:flex;flex-direction:column;gap:8px}
+  #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;direction:rtl}
+  #moves{display:flex;justify-content:space-between;gap:8px;direction:ltr}
+  #bL{order:0}#bR{order:1}#bJ{order:2}
+  button{font:inherit;border:0;border-radius:14px;cursor:pointer;color:#fdf3dc;background:#2a355f;touch-action:none}
+  button:focus-visible{outline:3px solid #f2c14e}
+  #shots button{font-size:20px;font-weight:700;padding:2px 4px;box-shadow:0 4px 0 #0007;display:flex;flex-direction:column;align-items:center;line-height:1.3;color:#fff}
+  #shots svg{width:46px;height:50px;color:#fff}
+  #shots path.m{fill:none;stroke:#ffd54a;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+  #shots:not(.ready){display:none}
+  .mv{width:92px;height:80px;font-size:34px}
+  .jump{flex:1;min-height:80px;background:#b8862e;font-size:30px;font-weight:700;margin:0 10px}
+  .held,#shots button:active{transform:translateY(3px);filter:brightness(1.35)}
+  #over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#080c1acc;padding:14px;overflow:auto}
+  .card{background:#f6ecd2;color:#231a0c;border-radius:18px;padding:18px 22px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 14px 40px #000a;line-height:1.9;font-size:22px}
+  .card h1{font-size:40px;line-height:1.5;color:#7a2418}
+  .card h2{font-size:25px;color:#7a2418}
+  .card ul{text-align:right;padding-inline-start:20px;font-size:20px}
+  .card .study{display:block;margin:10px auto 0;background:#2f6f62}
+  .lesson{text-align:right;font-size:20px;line-height:1.8}
+  .lesson dt{font-weight:700;color:#7a2418;margin-top:6px}
+  .lesson dd{padding-inline-start:12px}
+  .lesson .trap{margin-top:10px;padding:8px 12px;background:#ffe9b0;border-radius:10px}
+  .quiz{max-width:640px}
+  .lockbar{display:flex;justify-content:space-between;font-size:18px;color:#6d6455}
+  .lockbar .clock{font-size:22px;font-weight:700;color:#231a0c}
+  .lockbar .clock.low{color:#c0392b}
+  .lockbar .h{color:#c0392b;font-size:24px}
+  .stem{font-size:24px;font-weight:700;margin:6px 0 10px}
+  .choices{display:grid;gap:8px}
+  .card .choices button{margin:0;padding:8px 12px;font-size:21px;font-weight:400;background:#fffaf0;color:#231a0c;border:2px solid #b89a63}
+  .card .choices button.right{background:#cdeccf;border-color:#1f6b47;font-weight:700}
+  .card .choices button.wrong{background:#f6cfc9;border-color:#9c2b20}
+  .ribbon{margin:6px -8px 12px;padding:8px 6px;font-size:clamp(20px,6.2vw,32px);white-space:nowrap;font-weight:700;color:#ffe08a;background:linear-gradient(90deg,#3a1248,#8e1555,#3a1248);border-block:4px solid #f2c14e;border-radius:6px;text-shadow:0 3px 0 #000a;box-shadow:0 6px 16px #0005}
+  .card button{margin-top:12px;background:#7a2418;padding:8px 44px;font-size:21px;font-weight:700}
+  .card .alt{background:#6d6455;font-size:16px;padding:6px 20px}
+  @media (min-width:800px){#pad{flex-direction:row-reverse;align-items:center;justify-content:center;min-height:200px}#shots{flex:1}#moves{width:420px}#shots svg{width:58px;height:62px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"><canvas id="c" aria-label="عالم اللعبة"></canvas><div id="over"></div></div>
+  <div id="pad">
+    <div id="shots"></div>
+    <div id="moves">
+      <button class="mv" id="bL" aria-label="تقدّم لليسار">◀</button>
+      <button class="jump" id="bJ">نُطّ</button>
+      <button class="mv" id="bR" aria-label="ارجع لليمين">▶</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+// ===================== المحتوى (عدّل هنا) =====================
+// وحوش: [الكلمة كما يحملها الوحش منوَّنة، ممنوعة؟، الشرح]
+// بوابات: [قبل، الكلمة، بعد، الحركة، الشرح]   الحركات: a فتحة، u ضمة، i كسرة، an/un/in تنوين
+const LEVELS=[
+ {name:"سوقُ الجموع",style:"souq",tip:"منتهى الجموع وألف التأنيث",sky:["#3b2a63","#e8875a"],far:"#6b3f63",ground:"#8a5a3b",top:"#d9a066",
+  parts:[
+   {mon:[["مساجدٌ",1,"صيغة منتهى الجموع (مَفاعِل): لا تنوَّن."],["أقلامٌ",0,"«أقلام» على «أفعال»: مصروفة."],["صحراءٌ",1,"مختومة بألف التأنيث الممدودة."]],
+    gate:["صلَّيتُ في","مساجد","كثيرةٍ","a","منتهى الجموع بلا «أل» ولا إضافة: تُجر بالفتحة."]},
+   {mon:[["أبناءٌ",0,"همزتها منقلبة عن أصل: مصروفة."],["علماءٌ",1,"مختومة بألف التأنيث الممدودة."],["مصابيحٌ",1,"منتهى الجموع (مَفاعيل)."]],
+    gate:["هذه","مصابيح","مضيئةٌ","u","ممنوعة مرفوعة: ضمة واحدة بلا تنوين."]},
+   {mon:[["شعراءٌ",1,"ألف التأنيث الممدودة."],["مدارسٌ",1,"منتهى الجموع (مَفاعِل)."],["آراءٌ",0,"همزتها أصلها ياء (رأي): مصروفة."]],
+    gate:["أُعجبتُ بالمـ","ـمصابيحِ","","",""]}
+  ]},
+ {name:"وادي الأعلام",style:"desert",tip:"العَلَم الممنوع من الصرف",sky:["#12506b","#f3cf7a"],far:"#b98a52",ground:"#9a6b33",top:"#e9c46a",
+  parts:[
+   {mon:[["أحمدٌ",1,"علم على وزن الفعل."],["محمدٌ",0,"علم عربي مذكر بلا علة: مصروف."],["فاطمةٌ",1,"علم مؤنث."]],
+    gate:["سلَّمتُ على","فاطمة","صباحًا","a","علم مؤنث: يُجر بالفتحة."]},
+   {mon:[["إبراهيمٌ",1,"علم أعجمي زائد على ثلاثة."],["نوحٌ",0,"أعجمي ثلاثي ساكن الوسط: مصروف."],["عثمانٌ",1,"علم بألف ونون زائدتين."]],
+    gate:["مررتُ بـ","محمد","أمسِ","in","«محمد» مصروف مجرور: كسرتان."]},
+   {mon:[["عُمَرٌ",1,"علم على وزن «فُعَل»."],["حضرموتٌ",1,"مركب تركيبًا مزجيًّا."],["هودٌ",0,"ثلاثي ساكن الوسط: مصروف."]],
+    gate:["جاءَ","إبراهيم","مبكرًا","u","فاعل مرفوع بضمة واحدة."]}
+  ]},
+ {name:"غابةُ الصفات",tip:"الصفة الممنوعة من الصرف",style:"forest",sky:["#0f3b3a","#bfe3a1"],far:"#1f5c45",ground:"#4a3a26",top:"#7bb661",
+  parts:[
+   {mon:[["أحمرٌ",1,"صفة على وزن «أفعل»."],["جميلٌ",0,"صفة لا علة فيها: مصروفة."],["عطشانٌ",1,"صفة على «فعلان» مؤنثها «عطشى»."]],
+    gate:["مررتُ برجلٍ","عطشان","","a","صفة على «فعلان»: تُجر بالفتحة."]},
+   {mon:[["أُخَرٌ",1,"صفة معدولة."],["أرملٌ",0,"مؤنثه «أرملة»: مصروف."],["أفضلٌ",1,"صفة على وزن «أفعل»."]],
+    gate:["اقتديتُ بـ","أفضل","الناسِ","i","أضيفت فتُجر بالكسرة."]},
+   {mon:[["رُباعٌ",1,"عدد معدول على «فُعال»."],["أخضرٌ",1,"صفة على وزن «أفعل»."],["كريمٌ",0,"صفة مصروفة."]],
+    gate:["كتبتُ بقلمٍ","أحمر","","a","صفة على «أفعل»: تُجر بالفتحة."]}
+  ]},
+ {name:"ميناءُ «أل» والإضافة",tip:"متى يُجر الممنوع بالكسرة؟",style:"sea",sky:["#1b2f6b","#ffb38a"],far:"#2e6f95",ground:"#6b4a32",top:"#c99a5b",
+  parts:[
+   {mon:[["قصائدٌ",1,"صيغة منتهى الجموع (فَعائل)."],["سفنٌ",0,"«سُفُن» ليست من صيغ منتهى الجموع: مصروفة."],["سلمانٌ",1,"علم بألف ونون زائدتين."]],
+    gate:["سِرتُ في","شوارع","المدينةِ","i","أضيفت «شوارع» فتُجر بالكسرة."]},
+   {mon:[["موانئٌ",1,"صيغة منتهى الجموع (مَفاعِل)."],["أمواجٌ",0,"على «أفعال»: مصروفة."],["زينبٌ",1,"علم مؤنث."]],
+    gate:["أبحرتُ مع","الأصدقاء","صباحًا","i","دخلت «أل» فتُجر بالكسرة."]},
+   {mon:[["يزيدٌ",1,"علم على صورة الفعل."],["كبرياءٌ",1,"ألف التأنيث الممدودة."],["أنباءٌ",0,"همزتها أصلية (ن ب أ): مصروفة."]],
+    gate:["رسَت السفنُ في","موانئ","بعيدةٍ","a","بلا «أل» ولا إضافة: تُجر بالفتحة."]}
+  ]},
+ {name:"قلعةُ ملكِ التنوين",tip:"مراجعة على كل ما سبق",style:"castle",sky:["#070b1f","#34406e"],far:"#1c2448",ground:"#3a3f5c",top:"#7d86b0",
+  parts:[
+   {mon:[["مروانٌ",1,"علم بألف ونون زائدتين."],["أعداءٌ",0,"همزتها أصلها واو (عدو): مصروفة."],["طلحةٌ",1,"علم مختوم بالتاء."]],
+    gate:["زرتُ","دمشق","العامَ الماضيَ","a","مفعول به ممنوع من الصرف: فتحة بلا تنوين."]},
+   {mon:[["بغدادٌ",1,"علم أعجمي."],["لوطٌ",0,"أعجمي ثلاثي ساكن الوسط: مصروف."],["ظمآنٌ",1,"صفة على «فعلان» مؤنثها «ظمأى»."]],
+    gate:["هذا كتابٌ","جديد","","un","«جديد» مصروف مرفوع: ضمتان."]},
+   {mon:[["أكبرٌ",1,"صفة على وزن «أفعل»."],["أنحاءٌ",0,"همزتها أصلها واو (نحو): مصروفة."],["دمشقٌ",1,"علم مؤنث."]],
+    gate:["تحدَّثتُ مع طلابٍ","أذكياء","","a","ألف التأنيث الممدودة: تُجر بالفتحة."]}
+  ]}
+];
+const LAST=LEVELS.length-1;
+// بوابة «أل» في المرحلة الأولى
+LEVELS[0].parts[2].gate=["أُعجبتُ","بالمصابيح","الملوَّنةِ","i","دخلت «أل» على الممنوع فيُجر بالكسرة."];
+const BOSS=[
+  ["استمعتُ إلى","العلماء","في الندوةِ","i","دخلت «أل» فتُجر بالكسرة."],
+  ["أفدتُ من","آراء","سديدةٍ","in","«آراء» مصروفة: كسرتان."],
+  ["تجوَّلتُ في","شوارع","القاهرةِ","i","أضيفت فتُجر بالكسرة."],
+  ["هذا عهدُ","عمر","بنِ الخطابِ","a","ممنوع من الصرف: يُجر بالفتحة."],
+  ["كرَّمنا طلابًا","نجباء","","a","منصوبة بفتحة واحدة بلا تنوين."]
+];
+const SHOTS=[["a","بَ","فتحة"],["u","بُ","ضمة"],["i","بِ","كسرة"],["an","بًا","تنوين فتح"],["un","بٌ","تنوين ضم"],["in","بٍ","تنوين كسر"]];
+// رسم كل حركة داخل مربع 48×60، والدائرة المنقطة مكان الحرف
+const SHAPES={
+  a:["M14 17L34 8"], i:["M14 55L34 46"],
+  an:["M14 13L34 4","M14 22L34 13"], in:["M14 50L34 41","M14 59L34 50"]
+};
+const GLYPH={u:"\u064F",un:"\u064C"};
+// يرسم الحركة من الخط متمركزة في (cx,cy) بارتفاع h
+function glyph(c,k,cx,cy,h,color,edge){
+  c.font='700 100px "Geeza Pro","Noto Naskh Arabic",sans-serif';c.direction="ltr";c.textAlign="left";c.textBaseline="alphabetic";
+  const m=c.measureText(GLYPH[k]),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,t=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,sc=h/t;
+  c.save();c.translate(cx,cy);c.scale(sc,sc);
+  const x=m.actualBoundingBoxLeft-w/2,y=m.actualBoundingBoxAscent-t/2;
+  c.lineJoin="round";
+  if(edge){c.strokeStyle=edge;c.lineWidth=9/sc;c.strokeText(GLYPH[k],x,y);}
+  c.strokeStyle=color;c.lineWidth=1.6/sc;c.strokeText(GLYPH[k],x,y);c.fillStyle=color;c.fillText(GLYPH[k],x,y);
+  c.restore();
+}
+function glyphURL(k,color){
+  const o=document.createElement("canvas");o.width=192;o.height=96;
+  glyph(o.getContext("2d"),k,96,48,80,color);return o.toDataURL();
+}
+const icon=k=>`<svg viewBox="-4 0 56 62" aria-hidden="true"><circle cx="24" cy="34" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" opacity=".7"/>${GLYPH[k]?`<image href="${glyphURL(k,"#ffd54a")}" x="-6" y="-4" width="60" height="30"/>`:SHAPES[k].map(d=>`<path class="m" d="${d}"/>`).join("")}</svg>`;
+// الحركة وحدها على اللوحة، متمركزة في (x,y)
+function mark(k,x,y,sc,color,edge){
+  if(GLYPH[k]){glyph(g,k,x,y,34*sc,color,edge);return;}
+  const low=k==="i"||k==="in";
+  g.save();g.translate(x,y);g.scale(sc,sc);g.translate(-24,low?-50:-13);g.lineCap="round";g.lineJoin="round";
+  for(const [c,w] of edge?[[edge,11],[color,5.5]]:[[color,6]]){
+    g.strokeStyle=c;g.lineWidth=w;
+    for(const d of SHAPES[k])g.stroke(new Path2D(d));
+  }
+  g.restore();
+}
+const MARK={a:"\u064E",u:"\u064F",i:"\u0650",an:"\u064B",un:"\u064C",in:"\u064D"};
+
+// ===================== أسئلة بنمط الثانوية العامة (الإجابة الصحيحة أولًا ثم تُخلط) =====================
+// لكل مرحلة 12 سؤالًا: أربعة لكل بوابة
+const MCQ=[
+[ // سوق الجموع
+["ميِّز الجملة التي تشتمل على ممنوع من الصرف لصيغة منتهى الجموع:",["زرتُ معالمَ أثريةً في الأقصرِ.","قرأتُ أشعارًا رائعةً للمتنبي.","استقبلنا ضيوفًا كرامًا.","حضرَ أساتذةٌ أجلَّاءُ."],"«معالم» على «مفاعل»، أما «أشعار» و«ضيوف» و«أساتذة» فمصروفة."],
+["«كرَّمتِ الدولةُ علماءَ أفذاذًا». سبب منع كلمة (علماء) من الصرف:",["ختمها بألف التأنيث الممدودة","أنها على صيغة منتهى الجموع","الوصفية ووزن «أفعل»","العلمية والتأنيث"],"الهمزة في «علماء» زائدة للتأنيث."],
+["أيُّ الكلمات الآتية المنتهية بألف وهمزة مصروفة؟",["أعضاء","أدباء","حكماء","شرفاء"],"همزة «أعضاء» منقلبة عن أصل (عضو)."],
+["«استعانَ الباحثُ ........ في بحثِه». الضبط الصحيح لما يملأ الفراغ:",["بمراجعَ عديدةٍ","بمراجعِ عديدةٍ","بمراجعَ عديدةَ","بمراجعٍ عديدةٍ"],"«مراجع» تُجر بالفتحة، ونعتها «عديدة» مصروف يُجر بالكسرة."],
+["«تحلَّ بمكارمَ تعلو بها». الإعراب الصحيح لكلمة (مكارم):",["اسم مجرور وعلامة جره الفتحة لأنه ممنوع من الصرف","اسم مجرور وعلامة جره الكسرة","مفعول به منصوب وعلامة نصبه الفتحة","مضاف إليه مجرور وعلامة جره الفتحة"],"سبقتها الباء، وهي على صيغة منتهى الجموع."],
+["الجملة المضبوطة ضبطًا صحيحًا:",["في الحديقةِ أزهارٌ ذاتُ روائحَ طيبةٍ.","في الحديقةِ أزهارٌ ذاتُ روائحِ طيبةٍ.","في الحديقةِ أزهارٌ ذاتُ روائحٍ طيبةٍ.","في الحديقةِ أزهارٌ ذاتُ روائحَ طيبةَ."],"«روائح» مضاف إليه مجرور بالفتحة، و«طيبة» نعت مصروف."],
+["الكلمة الممنوعة من الصرف لألف التأنيث المقصورة:",["ذكرى","فتى","مستشفى","هُدى (مصدر)"],"الألف في «ذكرى» زائدة للتأنيث، وفي غيرها أصلية أو منقلبة عن أصل."],
+["أيُّ الجموع الآتية ليس ممنوعًا من الصرف؟",["تلامذة","تلاميذ","قناديل","جواهر"],"«تلامذة» بعد ألفها ثلاثة أحرف أوسطها ليس ساكنًا، فليست على صيغة منتهى الجموع."],
+["«مررتُ بأصدقاءَ أوفياءَ». علامة جر كلمة (أوفياء):",["الفتحة؛ لأنها نعت ممنوع من الصرف","الكسرة؛ لأنها نعت لمجرور","الفتحة؛ لأنها مفعول به","الياء؛ لأنها جمع"],"النعت يتبع في الجر، وعلامته الفتحة لأنه ممنوع."],
+["«للقاهرةِ مآذنُ شاهقةٌ». إعراب كلمة (مآذن):",["مبتدأ مؤخر مرفوع بالضمة","خبر مقدم مرفوع بالضمة","فاعل مرفوع بالضمة","اسم مجرور بالفتحة"],"«للقاهرة» خبر مقدم، و«مآذن» مبتدأ مؤخر."],
+["«للنجاحِ ........ كثيرةٌ». الصواب في الفراغ:",["مفاتيحُ","مفاتيحٌ","مفاتيحَ","مفاتيحِ"],"مبتدأ مؤخر ممنوع: ضمة واحدة."],
+["«شاهدتُ في المتحفِ تماثيلَ نادرةً». سبب منع (تماثيل):",["صيغة منتهى الجموع","ألف التأنيث الممدودة","العلمية والعجمة","الوصفية ووزن «أفعل»"],"على وزن «مفاعيل»."]
+],
+[ // وادي الأعلام
+["«سافرَ الوفدُ إلى بورسعيدَ». سبب منع (بورسعيد):",["العلمية والتركيب المزجي","العلمية ووزن الفعل","العلمية وزيادة الألف والنون","صيغة منتهى الجموع"],"مركبة من كلمتين صارتا اسمًا واحدًا."],
+["أيُّ أعلام الأنبياء الآتية مصروف؟",["نوح","يعقوب","إسحاق","يوسف"],"«نوح» أعجمي ثلاثي ساكن الوسط."],
+["العلم الممنوع من الصرف للعلمية ووزن الفعل:",["تَغلِب","صالح","حسن","سعيد"],"«تغلب» على صورة الفعل المضارع."],
+["«أثنى المؤرخُ على ........». الضبط الصحيح:",["معاويةَ","معاويةِ","معاويةٍ","معاويةً"],"علم مختوم بالتاء: يُجر بالفتحة."],
+["الجملة الصحيحة:",["سلَّمتُ على حمزةَ وعليٍّ.","سلَّمتُ على حمزةٍ وعليٍّ.","سلَّمتُ على حمزةَ وعليَّ.","سلَّمتُ على حمزةِ وعليٍّ."],"«حمزة» ممنوع، و«عليّ» مصروف."],
+["«إنَّ رمضانَ شهرُ الخيرِ». إعراب (رمضان):",["اسم «إنَّ» منصوب بالفتحة","اسم «إنَّ» مجرور بالفتحة","مبتدأ مرفوع بالضمة","خبر «إنَّ» منصوب بالفتحة"],"المنع لا يغير الموقع الإعرابي."],
+["أيُّ الأعلام الآتية يُمنع للعلمية وزيادة الألف والنون؟",["شعبان","أمان","بيان","سِنان"],"النون في «أمان» و«بيان» و«سنان» أصلية."],
+["«قرأتُ سيرةَ عمرَ». جُرَّت (عمر) بالفتحة لأنها:",["ممنوعة من الصرف للعلمية والعدل","مفعول به منصوب","مضافة إلى ما بعدها","ممنوعة للعلمية والعجمة"],"«عمر» علم على «فُعَل» معدول."],
+["الجملة التي جُر فيها العلم بالكسرة:",["التقيتُ بمحمودٍ في النادي.","التقيتُ بيزيدَ في النادي.","التقيتُ بعثمانَ في النادي.","التقيتُ بزينبَ في النادي."],"«محمود» علم مصروف."],
+["العلم الذي يجوز صرفه ومنعه:",["هِنْد","سَقَر","عُمَر","زينب"],"علم مؤنث عربي ثلاثي ساكن الوسط."],
+["«عادَ الرحَّالةُ من حضرموتَ». إعراب (حضرموت):",["اسم مجرور وعلامة جره الفتحة","اسم مجرور وعلامة جره الكسرة","مضاف إليه مجرور بالفتحة","مفعول به منصوب بالفتحة"],"ممنوع للعلمية والتركيب المزجي."],
+["صوِّب: «رأيتُ إسماعيلًا في المسجدِ».",["رأيتُ إسماعيلَ في المسجدِ.","رأيتُ إسماعيلِ في المسجدِ.","رأيتُ إسماعيلٌ في المسجدِ.","الجملة صحيحة كما هي."],"علم أعجمي لا ينوَّن."]
+],
+[ // غابة الصفات
+["«تعاملتُ مع طالبٍ أفضلَ خُلقًا». سبب منع (أفضل):",["الوصفية ووزن «أفعل»","العلمية ووزن الفعل","ألف التأنيث المقصورة","صيغة منتهى الجموع"],"صفة على «أفعل»."],
+["الصفة المصروفة فيما يأتي:",["أرمل","أخضر","أكرم","أعرج"],"مؤنث «أرمل»: «أرملة»."],
+["«دخلَ الطلابُ ثُلاثَ». سبب منع (ثُلاث):",["الوصفية والعدل","العلمية والعدل","الوصفية ووزن «أفعل»","ألف التأنيث"],"معدولة عن «ثلاثة ثلاثة»."],
+["«مررتُ بنسوةٍ أُخَرَ». علامة جر (أُخَر):",["الفتحة","الكسرة","الياء","السكون"],"صفة معدولة ممنوعة."],
+["الجملة المضبوطة ضبطًا صحيحًا:",["لا تحكمْ على إنسانٍ وأنتَ غضبانُ.","لا تحكمْ على إنسانٍ وأنتَ غضبانٌ.","لا تحكمْ على إنسانَ وأنتَ غضبانُ.","لا تحكمْ على إنسانٍ وأنتَ غضبانَ."],"«غضبان» خبر مرفوع بلا تنوين."],
+["صفة على وزن «فعلان» غير ممنوعة من الصرف:",["ندمان (مؤنثها ندمانة)","عطشان","ريَّان","غضبان"],"تُمنع «فعلان» إذا كان مؤنثها «فعلى»."],
+["«نطمحُ إلى أعمالٍ أحسنَ». إعراب (أحسن):",["نعت مجرور وعلامة جره الفتحة","نعت مجرور وعلامة جره الكسرة","مضاف إليه مجرور بالفتحة","خبر مرفوع بالضمة"],"نعت لـ«أعمال»، ممنوع من الصرف."],
+["«وصلتُ بوسيلةٍ ........ من غيرِها». الصواب:",["أسرعَ","أسرعِ","أسرعٍ","أسرعًا"],"نعت مجرور بالفتحة."],
+["«هذا طالبٌ أذكى من زميلِه». علامة إعراب (أذكى):",["ضمة مقدرة","ضمة ظاهرة","ضمتان مقدرتان","فتحة مقدرة"],"نعت مرفوع، وممنوع فلا ينوَّن."],
+["الجملة التي تشتمل على صفة ممنوعة من الصرف:",["رأيتُ زهرةً حمراءَ.","رأيتُ زهرةً جميلةً.","رأيتُ أزهارًا كثيرةً.","رأيتُ بستانًا واسعًا."],"«حمراء» مختومة بألف التأنيث الممدودة."],
+["مُنعت (عطشان) من الصرف لأن مؤنثها:",["عطشى","عطشانة","عطشاء","معطاشة"],"«فعلان» الذي مؤنثه «فعلى»."],
+["«دخلَ اللاعبون أُحادَ». مُنعت (أُحاد) لأنها:",["عدد معدول على وزن «فُعال»","علم على وزن «فُعَل»","على صيغة منتهى الجموع","مختومة بألف التأنيث"],"معدولة عن «واحدًا واحدًا»."]
+],
+[ // ميناء «أل» والإضافة
+["الجملة التي جُر فيها الممنوع من الصرف بالكسرة:",["تجوَّلتُ في شوارعِ الإسكندريةِ.","تجوَّلتُ في شوارعَ واسعةٍ.","صلَّيتُ في مساجدَ عتيقةٍ.","سلَّمتُ على أحمدَ."],"«شوارع» مضافة."],
+["«أُعجبتُ بالصحراءِ الواسعةِ». جُرَّت (الصحراء) بالكسرة بسبب:",["اقترانها بـ«أل»","إضافتها","أنها مصروفة في أصلها","أنها نعت"],"«أل» تعيد الجر بالكسرة."],
+["عند حذف «أل» من: «مررتُ بالعلماءِ» تصير الجملة:",["مررتُ بعلماءَ.","مررتُ بعلماءٍ.","مررتُ بعلماءِ.","مررتُ بعلماءً."],"تعود ممنوعة فتُجر بالفتحة."],
+["«استفدتُ من تجاربِ الآخرين». إعراب (تجارب):",["اسم مجرور وعلامة جره الكسرة","اسم مجرور وعلامة جره الفتحة","مضاف إليه مجرور بالكسرة","مفعول به منصوب"],"مضافة إلى «الآخرين»."],
+["«التزمتُ ........ المرورِ». الصواب:",["بقواعدِ","بقواعدَ","بقواعدٍ","بقواعدُ"],"مضافة إلى «المرور»."],
+["«ليس المهملُ بأفضلَ من المجتهدِ». إعراب (أفضل):",["خبر «ليس» مجرور لفظًا بالفتحة منصوب محلًّا","اسم «ليس» مرفوع بالضمة","مضاف إليه مجرور بالفتحة","خبر «ليس» مجرور وعلامة جره الكسرة"],"الباء حرف جر زائد."],
+["الجملة التي بها خطأ في الضبط:",["تأملتُ في عجائبَ الكونِ.","تأملتُ في عجائبَ كثيرةٍ.","تأملتُ في العجائبِ.","تأملتُ في أحسنِ المناظرِ."],"«عجائب» مضافة هنا، فالصواب «عجائبِ»."],
+["«نتطلعُ إلى مستقبلٍ أفضلَ». جُرَّت (أفضل) بالفتحة لأنها:",["ممنوعة، ولم تُضف ولم تقترن بـ«أل»","نعت لمجرور فقط","مفعول به منصوب","مضافة إلى ما بعدها"],"شرط الفتحة: لا «أل» ولا إضافة."],
+["«وُلدَ في أفضلِ الأيامِ». جُرَّت (أفضل) بالكسرة لأنها:",["مضافة","معرَّفة بـ«أل»","ليست صفة","ممنوعة من الصرف"],"أضيفت إلى «الأيام»."],
+["أدخِل «أل» على (مصابيح): «استضاءتِ الطرقُ بمصابيحَ». الصواب:",["بالمصابيحِ","بالمصابيحَ","بالمصابيحٍ","بالمصابيحُ"],"تُجر بالكسرة مع «أل»."],
+["«رحَّبنا بوزراءِ التعليمِ العرب». كلمة (وزراء):",["مجرورة بالكسرة لإضافتها","مجرورة بالفتحة لمنعها","منصوبة بالفتحة","مجرورة بالياء"],"مضافة إلى «التعليم»."],
+["«هذه من أعظمِ الإنجازات». إعراب (أعظم):",["اسم مجرور وعلامة جره الكسرة","اسم مجرور وعلامة جره الفتحة","خبر مرفوع بالضمة","نعت مرفوع بالضمة"],"مجرور بـ«من»، ومضاف."]
+],
+[ // قلعة ملك التنوين
+["«زارَ الوفدُ دمشقَ، فشاهدَ معالمَها، والتقى بشعراءَ كبارٍ». الممنوع المجرور بالفتحة:",["شعراء","دمشق","معالم","كبار"],"«دمشق» و«معالم» منصوبتان، و«كبار» مصروف."],
+["«تفوَّقَ عثمانُ على أقرانٍ أكبرَ منه عمرًا». الممنوعان من الصرف:",["عثمان، أكبر","أقران، أكبر","عثمان، أقران","عمرًا، أكبر"],"«أقران» و«عمرًا» مصروفتان."],
+["كل ما يأتي ممنوع من الصرف ما عدا:",["أسماء (جمع اسم)","أسماء (علم لفتاة)","حسناء","شعراء"],"همزة «أسماء» جمع «اسم» منقلبة عن أصل."],
+["«ما أجملَ مآذنَ القاهرةِ!». إعراب (مآذن):",["مفعول به منصوب وعلامة نصبه الفتحة","اسم مجرور وعلامة جره الفتحة","فاعل مرفوع بالضمة","مضاف إليه مجرور بالفتحة"],"مفعول فعل التعجب."],
+["الضبط الصحيح: «كانت بغداد عاصمة زاهرة».",["كانت بغدادُ عاصمةً زاهرةً.","كانت بغدادٌ عاصمةً زاهرةً.","كانت بغدادُ عاصمةَ زاهرةَ.","كانت بغدادَ عاصمةٌ زاهرةٌ."],"اسم «كان» مرفوع بضمة واحدة."],
+["«تعلَّمتُ في مدرسةٍ». عند جمع (مدرسة) جمع تكسير تصير:",["تعلَّمتُ في مدارسَ.","تعلَّمتُ في مدارسٍ.","تعلَّمتُ في مدارسِ.","تعلَّمتُ في مدارسًا."],"صارت على صيغة منتهى الجموع."],
+["«ليتَ طلابَنا علماءُ». إعراب (علماء):",["خبر «ليت» مرفوع وعلامة رفعه الضمة","اسم «ليت» منصوب بالفتحة","نعت مرفوع بالضمة","خبر «ليت» مجرور بالفتحة"],"ضمة واحدة بلا تنوين."],
+["سبب منع (طلحة) من الصرف:",["العلمية والتأنيث","العلمية والعجمة","صيغة منتهى الجموع","ألف التأنيث المقصورة"],"علم مختوم بتاء التأنيث وإن كان لمذكر."],
+["«تحدَّثَ الأستاذُ عن مسائلَ شتَّى». إعراب (مسائل):",["اسم مجرور وعلامة جره الفتحة","اسم مجرور وعلامة جره الكسرة","مفعول به منصوب","بدل منصوب"],"على صيغة منتهى الجموع."],
+["«قرأتُ لأحمدَ شوقي قصائدَ من أروعِ الشعرِ». الممنوع المجرور بالكسرة:",["أروع","أحمد","قصائد","الشعر"],"«أروع» مضافة، و«الشعر» ليس ممنوعًا."],
+["الجملة التي بها ممنوع من الصرف منصوب:",["كافأتِ المديرةُ زينبَ.","كافأتِ المديرةُ طالبةً.","سلَّمتِ المديرةُ على زينبَ.","حضرتْ زينبُ."],"«زينب» مفعول به."],
+["«للمتفوقِ جوائزُ قيِّمةٌ». إعراب (جوائز):",["مبتدأ مؤخر مرفوع بالضمة","خبر مقدم مرفوع بالضمة","فاعل مرفوع بالضمة","اسم مجرور بالفتحة"],"«للمتفوق» خبر مقدم."]
+]];
+
+// ===================== شرح ما قبل المراحل (عدّل هنا) =====================
+// لكل مرحلة: [القاعدة، [الأنواع وأمثلتها]، الفخ]
+const LESSONS=[
+ ["الممنوع من الصرف لا يُنوَّن: يُرفع بالضمة، ويُنصب ويُجر بالفتحة. ويُمنع هنا لعلة واحدة.",
+  [["صيغة منتهى الجموع","جمع تكسير بعد ألفه حرفان: مساجد، مدارس. أو ثلاثة أوسطها ساكن: مصابيح، مفاتيح."],
+   ["ألف التأنيث المقصورة","ذكرى، بشرى."],
+   ["ألف التأنيث الممدودة","صحراء، علماء، أصدقاء."]],
+  "«أقلام» مصروفة. و«أبناء» و«آراء» همزتهما ليست للتأنيث. و«تلامذة» مصروفة لأن بعد ألفها ثلاثة أحرف أوسطها ليس ساكنًا."],
+ ["العَلَم يُمنع من الصرف إذا اجتمعت فيه العلمية مع علة أخرى.",
+  [["التأنيث","فاطمة، زينب، طلحة."],["العُجمة (أكثر من ثلاثة)","إبراهيم، إسماعيل."],["التركيب المزجي","بورسعيد، حضرموت."],
+   ["الألف والنون الزائدتان","عثمان، رمضان."],["وزن الفعل","أحمد، يزيد."],["العدل (فُعَل)","عُمَر، زُحَل."]],
+  "«محمد» مصروف. و«نوح» و«هود» ثلاثيان ساكنا الوسط فيُصرفان. و«هِنْد» يجوز فيها الوجهان."],
+ ["الصفة تُمنع من الصرف إذا اجتمعت فيها الوصفية مع علة أخرى.",
+  [["وزن «أفعل»","أحمر، أفضل، أكبر."],["وزن «فعلان» ومؤنثه «فعلى»","عطشان وعطشى، غضبان وغضبى."],["العدل","مَثنى، ثُلاث، رُباع، أُخَر."]],
+  "«أرمل» مؤنثه «أرملة» فيُصرف. و«ندمان» مؤنثه «ندمانة» فيُصرف."],
+ ["الممنوع من الصرف يُجر بالكسرة إذا دخلت عليه «أل» أو أُضيف.",
+  [["بلا «أل» ولا إضافة: فتحة","صلَّيتُ في مساجدَ كثيرةٍ."],["مع «أل»: كسرة","صلَّيتُ في المساجدِ."],["مضافًا: كسرة","صلَّيتُ في مساجدِ القاهرةِ."]],
+  "انظر إلى ما بعد الكلمة: «عجائبِ الكونِ» مضافة، و«عجائبَ كثيرةٍ» ليست مضافة، لأن «كثيرة» نعت."],
+ ["مراجعة سريعة قبل ملك التنوين: اسأل نفسك ثلاثة أسئلة بالترتيب.",
+  [["١. هل فيه علة منع؟","منتهى الجموع، ألف التأنيث، أو علم أو صفة مع علة أخرى."],["٢. هل فيه «أل» أو هو مضاف؟","إن كان كذلك فجرُّه بالكسرة."],["٣. ما موقعه الإعرابي؟","رفع: ضمة. نصب: فتحة. جر: فتحة. وكلها بلا تنوين."]],
+  "المنع لا يغير الموقع الإعرابي، إنما يغير العلامة في الجر ويمنع التنوين."]
+];
+function lesson(n){
+  const[rule,types,trap]=LESSONS[n];
+  return `<div class="lesson"><p>${rule}</p><dl>${types.map(([t,e])=>`<dt>${t}</dt><dd>${e}</dd>`).join("")}</dl><p class="trap"><b>احذر:</b> ${trap}</p></div>`;
+}
+// مراجعة اختيارية من أول اللعبة
+function review(n){
+  card(`<h2>${LEVELS[n].name}</h2><p>شرح ${n+1} من ${LESSONS.length}</p>${lesson(n)}`,
+    n<LAST?"التالي":"ابدأ المغامرة",()=>n<LAST?review(n+1):howto(),n<LAST?["ابدأ المغامرة",howto]:null);
+}
+
+// ---------- أقفال البوابة ----------
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+function ask(gt){
+  if(!gt.locks.length){openGate(gt);return;}
+  state="card";keys.l=keys.r=false;
+  const q=gt.locks[0],opts=shuffle(q[1]),n=LOCKS-gt.locks.length+1;
+  over.innerHTML=`<div class="card quiz"><div class="lockbar"><span>القفل ${n} من ${LOCKS}</span><span class="clock">⏱ ${LIMIT}</span><span class="h">${"♥".repeat(hearts)}${"♡".repeat(MAXH-hearts)}</span></div>
+    <p class="stem">${q[0]}</p><div class="choices">${opts.map((o,i)=>`<button class="ch" data-i="${i}">${o}</button>`).join("")}</div><div id="why"></div></div>`;
+  over.style.display="flex";
+  // b = null يعني انتهى الوقت
+  const answer=b=>{
+    quiz=null;
+    const ok=!!b&&opts[+b.dataset.i]===q[1][0];
+    over.querySelectorAll(".ch").forEach(x=>{x.disabled=true;if(opts[+x.dataset.i]===q[1][0])x.classList.add("right");});
+    gt.locks.shift();
+    if(ok){score+=30;sfx.shoot();}
+    else{if(b)b.classList.add("wrong");hearts--;sfx.bad();gt.locks.push(q);mistakes.push(`${q[0]} <b>${q[1][0]}</b>`);}
+    over.querySelector(".h").textContent="♥".repeat(Math.max(0,hearts))+"♡".repeat(MAXH-Math.max(0,hearts));
+    const dead=hearts<=0;
+    document.getElementById("why").innerHTML=`<p><b>${ok?"أحسنت":b?"ليست هذه":"انتهى الوقت"}.</b> ${q[2]}${ok?"":" سيعود هذا السؤال."}${dead?" نفدت قلوبك، فاستعِدها وحاول.":""}</p><button id="ok">التالي</button>`;
+    const nx=document.getElementById("ok");
+    nx.onclick=()=>{if(dead)hearts=MAXH;over.style.display="none";state="play";ask(gt);};
+    nx.focus({preventScroll:true});nx.scrollIntoView({block:"nearest"});
+  };
+  over.querySelectorAll(".ch").forEach(b=>b.onclick=()=>answer(b));
+  quiz={left:LIMIT,out:()=>answer(null)};
+}
+function openGate(gt){
+  state="play";gt.open=true;checkpoint=gt.x+40;hearts=MAXH;sfx.gate();burst(gt.x,GY-90,"#ffd54a",30);toast("انفتحت البوابة!",2.5);
+}
+
+// ===================== المحرك =====================
+const LOCKS=5; // قفل الحركة ثم أربعة أسئلة
+const LIMIT=60; // ثوانٍ لكل قفل
+let quiz=null;
+const cv=document.getElementById("c"),g=cv.getContext("2d"),over=document.getElementById("over"),shotsEl=document.getElementById("shots");
+const H=540,GY=430,SEG=1500;
+let W=960,scale=1,state="title",li=0,hearts=3,score=0,time=0,shake=0;
+let hero,cam=0,gaps,plats,mons,gates,boss,balls,fx,shot,checkpoint,mistakes=[],toastText="",toastT=0;
+const keys={l:false,r:false};
+let jumpBuf=0,coyote=0;
+const MAXH=4;
+
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+  cv.width=r.width*d;cv.height=r.height*d;
+  // نضمن عرضًا منطقيًّا لا يقل عن 520 حتى تظهر الجمل على الموبايل
+  scale=Math.min(cv.height/H,cv.width/480);W=cv.width/scale;
+}
+addEventListener("resize",resize);
+
+function build(n){
+  li=n;hearts=MAXH;gaps=[];plats=[];mons=[];gates=[];boss=null;balls=[];fx=[];shot=null;
+  LEVELS[n].parts.forEach((p,s)=>{
+    const o=300+s*SEG;
+    gaps.push([o+420,o+520],[o+960,o+1050]);
+    plats.push({x:o+790,y:330,w:130});
+    const xs=[o+240,o+690,o+1180];
+    p.mon.forEach((m,i)=>mons.push({word:m[0],bad:!!m[1],why:m[2],x:xs[i],home:xs[i],y:GY,dir:i%2?1:-1,seg:s,dead:false,safe:false}));
+    gates.push({x:o+1400,q:p.gate,open:false,seg:s,drop:0,solved:false,time:LIMIT,locks:shuffle(MCQ[n].slice(s*4,s*4+4))});
+  });
+  if(n===LAST) boss={x:300+3*SEG+420,hp:BOSS.length,i:0,cool:3,hurt:0,on:false};
+  checkpoint=80;place();
+}
+function place(){
+  hero={x:checkpoint,y:GY,vy:0,ground:true,face:1,inv:1.5,step:0};
+  cam=Math.max(0,hero.x-W*.3);balls=[];shot=null;jumpBuf=0;toastT=0;keys.l=keys.r=false;
+}
+const groundAt=x=>!gaps.some(([a,b])=>x>a&&x<b);
+
+// ---------- صوت ----------
+let ac;
+function tone(f,to,d,type="triangle",v=.08){
+  try{ac=ac||new AudioContext();ac.resume();
+    const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);
+    a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+const sfx={jump:()=>tone(300,620,.15),stomp:()=>{tone(200,60,.2,"square");tone(700,1400,.2)},bad:()=>tone(220,70,.4,"sawtooth"),
+  gate:()=>{tone(400,800,.25);setTimeout(()=>tone(600,1200,.3),130)},shoot:()=>tone(900,300,.12),win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f,.25),i*140))};
+
+// ---------- البطاقات ----------
+function card(html,btn,then,alt){
+  const prev=state;state="card";keys.l=keys.r=false;
+  over.innerHTML=`<div class="card">${html}<div><button id="ok">${btn}</button>${alt?` <button class="alt" id="alt">${alt[0]}</button>`:""}</div></div>`;
+  over.style.display="flex";
+  const b=document.getElementById("ok");
+  b.onclick=()=>{over.style.display="none";state=prev;then&&then();};
+  if(alt)document.getElementById("alt").onclick=()=>{over.style.display="none";state=prev;alt[1]();};
+  setTimeout(()=>b.focus(),50);
+}
+function toast(t,s=2.4){toastText=t;toastT=s;}
+function title(){
+  state="title";build(0);
+  let saved=0;try{saved=Math.min(LAST,+localStorage.getItem("sayyadLevel")||0);}catch(e){}
+  card(`<h1>الممنوع من الصرف</h1><div class="ribbon">✦ مغامرة صيّاد الحركات ✦</div>
+    <p>هربت وحوش التنوين، ونوَّنت ما لا يُنوَّن.</p>`,"ابدأ المغامرة",howto,saved?[`أكمل من المرحلة ${saved+1}`,()=>startLevel(saved)]:null);
+  const rv=document.createElement("button");rv.className="alt study";rv.textContent="📖 راجِع قبل ما تبدأ";
+  rv.onclick=()=>{over.style.display="none";state="title";review(0);};
+  over.querySelector(".card").append(rv);
+}
+function howto(){
+  card(`<h2>طريقك كصيّاد</h2><ul>
+    <li><b>كل وحش يسد طريقك، فاحكم على كلمته:</b></li>
+    <li>ممنوعة من الصرف؟ <b>دُس على رأسه</b>.</li>
+    <li>تنوينها صحيح؟ <b>نُطّ من فوقه</b> وانزل بعده.</li>
+    <li><b>البوابة:</b> لها خمسة أقفال: حركة صحيحة، ثم أربعة أسئلة.</li>
+    <li><b>التحكم:</b> ◀ ▶ للمشي، و«نُطّ» أو المس الشاشة. والهوّات تعبرها تلقائيًّا.</li></ul>`,"انطلق",()=>startLevel(0));
+}
+function startLevel(n){
+  build(n);state="play";try{localStorage.setItem("sayyadLevel",n);}catch(e){}
+  card(`<h2>المرحلة ${n+1}: ${LEVELS[n].name}</h2><p>${LEVELS[n].tip}</p>${lesson(n)}${n===LAST?"<p>وفي آخرها ينتظرك <b>ملك التنوين</b>.</p>":""}`,"هيّا");
+}
+function hurt(why,label){
+  if(label)mistakes.push(label+": "+why);
+  hearts--;hero.inv=1.8;shake=.35;sfx.bad();
+  const after=()=>{
+    if(hearts<=0){card(`<h2>غلبك التنوين</h2><p>تعود من آخر بوابة فتحتها.</p>`,"حاول ثانية",()=>{hearts=MAXH;place();});}
+  };
+  if(why) card(`<h2>انتبه</h2>${label?`<p><b>${label}</b></p>`:""}<p>${why}</p>`,"فهمت",after); else after();
+}
+
+// ---------- الضرب ----------
+function target(){
+  if(state!=="play")return null;
+  const gt=gates.find(q=>!q.open);
+  if(gt&&!gt.solved&&gt.x-hero.x<330&&gt.x-hero.x>-20){
+    const left=mons.filter(m=>m.seg===gt.seg&&!m.dead).length;
+    return {gate:gt,q:gt.q,left};
+  }
+  if(boss&&boss.on&&boss.hp>0)return {boss:true,q:BOSS[boss.i],left:0};
+  return null;
+}
+function fire(k){
+  const t=target();
+  if(!t||shot)return;
+  if(t.left){toast(`احكم على كل الوحوش أولًا (باقي ${t.left})`);return;}
+  sfx.shoot();
+  shot={k,t,x:hero.x+20,y:hero.y-40,tx:t.boss?boss.x:t.gate.x,ty:t.boss?GY-90:GY-80,p:0,sx:hero.x+20,sy:hero.y-40};
+}
+function land(){
+  const {k,t}=shot;shot=null;
+  const q=t.q;
+  if(k===q[3]){
+    score+=50;const solved=`${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]}`;
+    burst(t.boss?boss.x:t.gate.x,GY-90,"#f2c14e",26);sfx.gate();
+    if(t.boss){
+      boss.hp--;boss.i++;boss.hurt=.6;balls=[];boss.cool=2.6;
+      if(boss.hp===0){sfx.win();setTimeout(win,900);} else toast("إصابة! "+solved);
+    }else{t.gate.solved=true;toast("صحيح: "+solved,2);ask(t.gate);}
+  }else{
+    const name=SHOTS.find(s=>s[0]===k)[2];
+    hurt(q[4],`${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]} (لا «${name}»)`);
+  }
+}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=80+Math.random()*260;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,t:.5+Math.random()*.5,c});}}
+function finishLevel(){
+  if(li<LAST){sfx.win();card(`<h2>أتممتَ ${LEVELS[li].name}</h2><p>رصيدك ${score}</p>`,"المرحلة التالية",()=>startLevel(li+1));}
+}
+function win(){
+  const u=[...new Set(mistakes)];
+  card(`<h1>تحرَّرت اللغة!</h1><p>هزمتَ ملك التنوين. رصيدك <b>${score}</b></p>
+    ${u.length?`<p>راجع هذه:</p><ul>${u.map(m=>`<li>${m}</li>`).join("")}</ul>`:"<p>بلا خطأ واحد!</p>"}`,"مغامرة جديدة",()=>{score=0;mistakes=[];startLevel(0);});
+}
+
+// ---------- التحديث ----------
+function step(dt){
+  time+=dt;shake-=dt;toastT-=dt;
+  for(const f of fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=600*dt;}
+  fx=fx.filter(f=>f.t>0);
+  if(quiz){
+    quiz.left=Math.max(0,quiz.left-dt);
+    const c=over.querySelector(".clock");if(c){c.textContent=`⏱ ${Math.ceil(quiz.left)}`;c.classList.toggle("low",quiz.left<=10);}
+    if(quiz.left===0)quiz.out();
+  }
+  if(state!=="play")return;
+  const tg=target();
+  if(tg&&!tg.boss&&!tg.left&&!shot){
+    tg.gate.time-=dt;
+    if(tg.gate.time<=0){const q=tg.q;tg.gate.time=LIMIT;hurt(q[4],`انتهى الوقت: ${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]}`);return;}
+  }
+  const h=hero;h.inv-=dt;jumpBuf-=dt;
+  const dir=(keys.l?1:0)-(keys.r?1:0);   // التقدّم نحو اليسار
+  if(dir){h.face=dir;h.step+=dt*11;}
+  const ox=h.x,oy=h.y;
+  h.x=Math.max(30,h.x+dir*270*dt);
+  const gt=gates.find(q=>!q.open);
+  if(gt&&h.x>gt.x-44)h.x=gt.x-44;
+  if(boss&&h.x>boss.x-130)h.x=boss.x-130;
+  coyote=h.ground?.14:coyote-dt;
+  // قفز تلقائي فوق الهوّة
+  const edge=dir&&h.ground&&gaps.some(([a,b])=>dir>0?(a-h.x>=-2&&a-h.x<22):(h.x-b>=-2&&h.x-b<22));
+  if(edge||(jumpBuf>0&&coyote>0)){h.vy=-800;h.ground=false;jumpBuf=0;coyote=0;sfx.jump();}
+  h.vy+=2000*dt;h.y+=h.vy*dt;h.ground=false;
+  if(h.vy>=0){
+    for(const p of plats) if(h.x>p.x-14&&h.x<p.x+p.w+14&&oy<=p.y+1&&h.y>=p.y){h.y=p.y;h.vy=0;h.ground=true;}
+    if(groundAt(h.x)&&oy<=GY+1&&h.y>=GY){h.y=GY;h.vy=0;h.ground=true;}
+  }
+  if(h.y>GY+4&&!groundAt(h.x)&&!groundAt(ox))h.x=Math.max(h.x,gaps.find(([a,b])=>ox>a&&ox<b)?.[0]??h.x);
+  if(h.y>H+80){
+    const gap=gaps.find(([a,b])=>h.x>=a-30&&h.x<=b+30);
+    sfx.bad();shake=.3;
+    h.x=gap?gap[0]-60:checkpoint;h.y=GY;h.vy=0;h.inv=1.5;toast("سقطت! نُطّ فوق الهوّة");
+  }
+  for(const m of mons){
+    if(m.dead)continue;
+    m.x+=m.dir*22*dt;if(Math.abs(m.x-m.home)>55){m.dir=-m.dir;m.x=m.home+Math.sign(m.x-m.home)*55;}
+    const word=m.word.replace(/[\u064B-\u064D]/,"");
+    // نطّ من فوقها ونزل بعدها = حكم بأن تنوينها صحيح
+    if(h.ground&&h.x>m.x+40){
+      m.dead=true;
+      if(m.bad){hurt(m.why,`${word}: ممنوعة من الصرف، وكان يجب أن تدوسها`);return;}
+      score+=20;sfx.shoot();toast(`صحيح. ${word}: ${m.why}`,3);continue;
+    }
+    if(Math.abs(h.x-m.x)<40&&h.y>m.y-56&&oy<=m.y+4){
+      if(h.vy>0&&oy<=m.y-18){
+        // الدوس = حكم بأنها ممنوعة
+        h.vy=-520;h.y=m.y-57;m.dead=true;burst(m.x,m.y-40,"#ffd54a",18);
+        if(m.bad){score+=20;sfx.stomp();toast(`صحيح. ${word}: ${m.why}`,3);}
+        else{hurt(m.why,`${m.word}: تنوينها صحيح، وكان يجب أن تتركها`);return;}
+      }else{
+        // كل الوحوش تصد بالطريقة نفسها
+        h.x=Math.max(30,h.x+(h.x<m.x?-24:24));toast("قرِّر: دُسْها، أو نُطّ من فوقها");
+      }
+    }
+  }
+  if(boss){
+    if(!boss.on&&h.x>boss.x-520&&gates.every(q=>q.open)){boss.on=true;card(`<h2>ملك التنوين!</h2><p>أصِب جُمَلَه الخمس بالحركة الصحيحة، ونُطّ فوق كراته.</p>`,"أنا مستعد");return;}
+    boss.hurt-=dt;
+    if(boss.on&&boss.hp>0){
+      boss.cool-=dt;
+      if(boss.cool<=0){boss.cool=4;balls.push({x:boss.x-60,y:GY-22});tone(150,90,.25,"square",.05);}
+      for(const b of balls){b.x-=160*dt;
+        if(h.inv<=0&&Math.abs(b.x-h.x)<30&&h.y>b.y-18){b.hit=true;hurt("");toast("أصابتك كرة التنوين");break;}}
+      balls=balls.filter(b=>!b.hit&&b.x>boss.x-900);
+    }
+  }
+  if(shot){shot.p+=dt*3.2;const p=Math.min(1,shot.p);shot.x=shot.sx+(shot.tx-shot.sx)*p;shot.y=shot.sy+(shot.ty-shot.sy)*p-Math.sin(p*3.14)*90;if(p===1)land();}
+  if(li<LAST&&gates.every(q=>q.open)&&h.x>gates[2].x+180){h.x=gates[2].x+180;finishLevel();}
+  cam+=(Math.max(0,h.x-W*.3)-cam)*Math.min(1,dt*8);
+}
+
+// ---------- الرسم ----------
+const sx=x=>W-(x-cam);
+function rr(x,y,w,h,r,fill,stroke){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=3;g.stroke();}}
+function text(t,x,y,size,color,max){g.font=`700 ${size}px "Geeza Pro","Noto Naskh Arabic",sans-serif`;g.fillStyle=color;g.textAlign="center";g.direction="rtl";g.fillText(t,x,y,max);}
+function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,6.29);g.fill();}
+function wrap(t,max,size){
+  g.font=`700 ${size}px "Geeza Pro","Noto Naskh Arabic",sans-serif`;
+  const lines=[""];
+  for(const w of t.split(" ")){const n=lines.at(-1)?lines.at(-1)+" "+w:w;if(g.measureText(n).width>max&&lines.at(-1))lines.push(w);else lines[lines.length-1]=n;}
+  return lines;
+}
+// كلمة الوحش: لوحة بيضاء كبيرة وفوقها تنوين متوهج
+function tag(word,x,y){
+  const k=word.includes("\u064C")?"un":word.includes("\u064D")?"in":"an";
+  rr(x-64,y-28,128,52,12,"#ffffff","#2b1608");
+  text(word,x,y+9,33,"#15100a",118);
+  orb(k,x,y-52,25+Math.sin(time*6+x*.01)*2,.9);
+}
+// شكل واحد لكل حركة وتنوين في اللعبة كلها
+function orb(k,x,y,r,sc){
+  g.save();g.shadowColor="#ffd54a";g.shadowBlur=16*scale;circle(x,y,r,"#2a355f");g.restore();
+  g.strokeStyle="#ffd54a";g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,6.29);g.stroke();
+  mark(k,x,y,sc,"#ffd54a","#0b1020");
+}
+// جملة البوابة: الكلمة المطلوبة بلون مميز
+function banner(t){
+  const q=t.q,w=Math.min(W-16,640),x=W/2,y=66;
+  const words=[...q[0].split(" "),q[1]+" (؟)",...q[2].split(" ").filter(Boolean)],hot=q[0].split(" ").length;
+  g.font=`700 36px "Geeza Pro","Noto Naskh Arabic",sans-serif`;
+  const gap=12,rows=[[]];let used=0;
+  words.forEach((s,i)=>{const n=g.measureText(s).width;if(used+n>w-36&&rows.at(-1).length){rows.push([]);used=0;}rows.at(-1).push({s,n,i});used+=n+gap;});
+  const h=rows.length*52+52;
+  rr(x-w/2,y,w,h,18,"#fffaf0","#7a2418");
+  rows.forEach((row,r)=>{
+    let right=x+(row.reduce((a,b)=>a+b.n+gap,-gap))/2;
+    for(const it of row){const cx=right-it.n/2,cy=y+46+r*52;
+      if(it.i===hot)rr(right-it.n-5,cy-35,it.n+10,48,10,"#ffe08a","#c0392b");
+      text(it.s,cx,cy,36,"#15100a");right-=it.n+gap;}
+  });
+  text(t.left?`احكم على كل الوحوش أولًا (باقي ${t.left})`:t.boss?"اضرب بالحركة الصحيحة":`القفل 1 من ${LOCKS} · ⏱ ${Math.ceil(t.gate.time)}`,x,y+h-14,23,"#8a1f12");
+}
+function backdrop(L){
+  const s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,L.sky[0]);s.addColorStop(1,L.sky[1]);
+  g.fillStyle=s;g.fillRect(0,0,W,H);
+  circle(W*.15,90,34,"#fff1c4");
+  if(L.style==="castle"){circle(W*.15+14,82,30,L.sky[0]);for(let i=0;i<50;i++)circle((i*137+cam*.05)%W,(i*71)%260,1.4,"#fff");}
+  for(let layer=0;layer<2;layer++){
+    const sp=layer?.45:.2,w=layer?230:340;g.globalAlpha=layer?.95:.55;g.fillStyle=L.far;
+    for(let i=-1;i<W/w+2;i++){
+      const x=i*w+((cam*sp)%w),n=Math.abs(i-Math.floor(cam*sp/w))%3,base=GY+20,top=(layer?250:190)+n*30;
+      g.beginPath();
+      if(L.style==="souq"){g.rect(x,top+40,w*.7,base-top-40);g.arc(x+w*.35,top+40,w*.22,Math.PI,0);g.rect(x+w*.75,top-20,22,base-top+20);}
+      else if(L.style==="desert"){g.moveTo(x-60,base);g.quadraticCurveTo(x+w*.45,top-30,x+w+40,base);}
+      else if(L.style==="forest"){g.rect(x+w*.3,base-70,18,70);g.moveTo(x,base-60);g.lineTo(x+w*.33,top-20);g.lineTo(x+w*.66,base-60);}
+      else if(L.style==="sea"){g.rect(x+w*.3,top,8,base-top);g.moveTo(x+w*.33,top+6);g.lineTo(x+w*.75,base-80);g.lineTo(x+w*.33,base-80);g.rect(x,base-50,w*.8,50);}
+      else{g.rect(x,top,w*.55,base-top);for(let k=0;k<4;k++)g.rect(x+k*w*.15,top-16,w*.08,16);}
+      g.fill();
+    }
+    g.globalAlpha=1;
+  }
+}
+function drawHero(){
+  const h=hero,x=sx(h.x),y=h.y,f=-h.face,sw=h.ground?Math.sin(h.step)*9:7;
+  g.save();if(h.inv>0&&Math.floor(time*12)%2)g.globalAlpha=.45;g.translate(x,y);g.scale(f,1);
+  g.fillStyle="#c0392b";g.beginPath();g.moveTo(-6,-46);g.quadraticCurveTo(-38,-34+Math.sin(time*9)*5,-34,-8);g.lineTo(-6,-16);g.fill();
+  g.strokeStyle="#1d2340";g.lineWidth=8;g.lineCap="round";g.beginPath();g.moveTo(-5,-20);g.lineTo(-5-sw,-4);g.moveTo(6,-20);g.lineTo(6+sw,-4);g.stroke();
+  rr(-13,-48,27,32,9,"#2f7f8f");
+  circle(1,-59,14,"#eab98a");circle(7,-61,2.6,"#1b1b1b");
+  g.fillStyle="#f4f1e8";g.beginPath();g.arc(0,-64,15,Math.PI*.95,Math.PI*2.05);g.fill();rr(-16,-67,31,7,3,"#f2c14e");
+  g.strokeStyle="#f2c14e";g.lineWidth=6;g.beginPath();g.moveTo(8,-30);g.lineTo(30,-52);g.stroke();circle(32,-54,4,"#1d1b18");
+  g.restore();
+}
+function drawMon(m){
+  const x=sx(m.x),y=m.y;if(x<-80||x>W+80)return;
+  const b=Math.abs(Math.sin(time*5+m.home))*5,col="#8e5bd0";
+  g.fillStyle=col;g.beginPath();g.ellipse(x,y-22-b,27,22+b*.4,0,0,6.29);g.fill();
+  g.beginPath();g.moveTo(x-22,y-36-b);g.lineTo(x-26,y-56-b);g.lineTo(x-8,y-42-b);g.moveTo(x+22,y-36-b);g.lineTo(x+26,y-56-b);g.lineTo(x+8,y-42-b);g.fill();
+  circle(x-9,y-28-b,7,"#fff");circle(x+9,y-28-b,7,"#fff");circle(x-9,y-27-b,3,"#111");circle(x+9,y-27-b,3,"#111");
+  rr(x-9,y-15-b,18,5,2,"#2a1436");
+  tag(m.word,x,y-80-b);
+}
+function drawGate(q){
+  const x=sx(q.x);if(x<-200||x>W+200)return;
+  const top=GY-190+q.drop;
+  if(q.drop<200){
+    g.save();g.beginPath();g.rect(x-60,0,120,GY);g.clip();
+    rr(x-30,top,60,190,8,"#6b4a2b","#2b1a0b");
+    for(let i=0;i<5;i++)rr(x-30,top+12+i*38,60,8,2,"#c9a352");
+    g.restore();
+  }
+  for(const d of[-48,30])rr(x+d,GY-230,18,230,4,"#4a4058","#241d30");
+  rr(x-58,GY-250,116,30,10,"#4a4058","#241d30");
+  if(!q.open)text("؟",x,GY-92+q.drop,44,"#f2c14e");else q.drop=Math.min(200,q.drop+5);
+}
+function draw(){
+  g.setTransform(scale,0,0,scale,0,0);
+  const L=LEVELS[li],top=(cv.height/scale-H);
+  g.fillStyle=L.sky[0];g.fillRect(0,0,W,cv.height/scale);
+  g.save();g.translate(0,Math.max(0,top*.8));
+  if(shake>0)g.translate((Math.random()-.5)*14,(Math.random()-.5)*14);
+  backdrop(L);
+  // الأرض
+  const end=cam+W+100;let a=cam-100;
+  const segs=[];for(const [p,q] of gaps){if(q<a||p>end)continue;segs.push([a,p]);a=q;}segs.push([a,end]);
+  for(const [p,q] of segs){rr(sx(q),GY,q-p,H-GY+200,6,L.ground);rr(sx(q),GY,q-p,14,6,L.top);}
+  for(const p of plats)rr(sx(p.x+p.w),p.y,p.w,18,8,L.top,L.ground);
+  gates.forEach(drawGate);
+  if(li<LAST){const x=sx(gates[2].x+200);rr(x,GY-120,6,120,2,"#eee");g.fillStyle="#c0392b";g.beginPath();g.moveTo(x,GY-120);g.lineTo(x-44,GY-104);g.lineTo(x,GY-88);g.fill();}
+  mons.forEach(m=>{if(!m.dead)drawMon(m);});
+  if(boss&&boss.hp>0){
+    const x=sx(boss.x),y=GY-70+Math.sin(time*2)*8;
+    g.globalAlpha=boss.hurt>0&&Math.floor(time*16)%2?.35:1;
+    circle(x,y,68,"#5a2a78");circle(x-24,y-12,15,"#fff");circle(x+24,y-12,15,"#fff");circle(x-20,y-10,7,"#c0392b");circle(x+28,y-10,7,"#c0392b");
+    g.fillStyle="#f2c14e";g.beginPath();g.moveTo(x-46,y-58);g.lineTo(x-52,y-106);g.lineTo(x-22,y-80);g.lineTo(x,y-118);g.lineTo(x+22,y-80);g.lineTo(x+52,y-106);g.lineTo(x+46,y-58);g.fill();
+    ["un","in","an"].forEach((k,i)=>orb(k,x+40-i*40,y+34,19,.65));g.globalAlpha=1;
+    for(let i=0;i<BOSS.length;i++)circle(x-48+i*24,y-134,8,i<boss.hp?"#ff5d5d":"#ffffff33");
+  }
+  for(const b of balls){orb("un",sx(b.x),b.y,23,.8);}
+  drawHero();
+  if(shot){orb(shot.k,sx(shot.x),shot.y,28,.95);}
+  for(const f of fx){g.globalAlpha=Math.min(1,f.t*2);circle(sx(f.x),f.y,4,f.c);}g.globalAlpha=1;
+  g.restore();
+  // الواجهة
+  rr(W-176,12,164,42,14,"#0009");text("♥".repeat(Math.max(0,hearts))+"♡".repeat(MAXH-Math.max(0,hearts)),W-94,43,28,"#ff6b6b");
+  rr(12,12,230,46,14,"#000c");text(`المرحلة ${li+1} · ${score}`,127,44,26,"#ffffff");
+  const t=target();
+  if(t)banner(t);
+  if(toastT>0){const w=Math.min(W-24,620);const b=cv.height/scale,L2=wrap(toastText,w-28,26),h=L2.length*40+18;rr(W/2-w/2,b-h-10,w,h,14,"#000e","#ffd54a");L2.forEach((l,i)=>text(l,W/2,b-h+22+i*40,26,"#ffffff"));}
+  const ready=!!t&&!t.left;
+  if(shotsEl.classList.contains("ready")!==ready){shotsEl.classList.toggle("ready",ready);resize();}
+}
+
+// ---------- التحكم ----------
+shotsEl.innerHTML=SHOTS.map((s,i)=>`<button data-k="${s[0]}" aria-label="${s[2]} (${i+1})">${icon(s[0])}<span>${s[2]}</span></button>`).join("");
+shotsEl.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>fire(b.dataset.k)));
+function hold(id,on,off){
+  const b=document.getElementById(id);
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add("held");on();});
+  for(const ev of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>{b.classList.remove("held");off&&off();});
+}
+hold("bL",()=>keys.l=true,()=>keys.l=false);
+hold("bR",()=>keys.r=true,()=>keys.r=false);
+hold("bJ",()=>jumpBuf=.2);
+cv.addEventListener("pointerdown",()=>jumpBuf=.2);
+addEventListener("keydown",e=>{
+  const ch=over.style.display==="flex"&&over.querySelectorAll(".ch")[(+e.key||"١٢٣٤".indexOf(e.key)+1)-1];
+  if(ch&&!e.repeat){ch.click();return;}
+  if(state!=="play")return;
+  if(e.code==="ArrowLeft")keys.l=true;else if(e.code==="ArrowRight")keys.r=true;
+  else if(e.code==="Space"||e.code==="ArrowUp"){if(!e.repeat)jumpBuf=.2;}
+  else{const n=+e.key||"١٢٣٤٥٦".indexOf(e.key)+1;if(n>=1&&n<=6&&!e.repeat)fire(SHOTS[n-1][0]);else return;}
+  e.preventDefault();
+});
+addEventListener("keyup",e=>{if(e.code==="ArrowLeft")keys.l=false;if(e.code==="ArrowRight")keys.r=false;});
+addEventListener("blur",()=>{keys.l=keys.r=false;});
+
+let last=0;
+function loop(now){
+  let dt=Math.min(.05,(now-last)/1000||0);last=now;
+  step(dt);draw();requestAnimationFrame(loop);
+}
+resize();title();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
