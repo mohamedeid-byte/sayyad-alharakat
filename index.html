@@ -7,67 +7,67 @@
 <meta name="claude:search" content="لعبة مغامرة عربية لتعليم الممنوع من الصرف في النحو. يجري اللاعب وينط، ويحكم على كلمات منوَّنة، ويفتح البوابات بالحركة الصحيحة وأسئلة اختيار من متعدد. تعمل باللمس ولوحة المفاتيح.">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:#0b1020;color:#fdf3dc;font-family:"Geeza Pro","Noto Naskh Arabic",Tahoma,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;background:#012a47;color:#ffffff;font-family:"Geeza Pro","Noto Naskh Arabic",Tahoma,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
   #app{height:100%;height:100dvh;display:flex;flex-direction:column;max-width:1100px;margin:0 auto}
   #view{flex:1;min-height:0;position:relative}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #pad{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#141b33;display:flex;flex-direction:column;gap:8px}
+  #pad{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#01395f;display:flex;flex-direction:column;gap:8px}
   #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;direction:rtl}
   #moves{display:flex;justify-content:space-between;gap:8px;direction:ltr}
   #bL{order:0}#bR{order:1}#bJ{order:2}
-  button{font:inherit;border:0;border-radius:14px;cursor:pointer;color:#fdf3dc;background:#2a355f;touch-action:none}
-  button:focus-visible{outline:3px solid #f2c14e}
+  button{font:inherit;border:0;border-radius:14px;cursor:pointer;color:#ffffff;background:#026bb0;touch-action:none}
+  button:focus-visible{outline:3px solid #f5aa00}
   #shots button{font-size:20px;font-weight:700;padding:2px 4px;box-shadow:0 4px 0 #0007;display:flex;flex-direction:column;align-items:center;line-height:1.3;color:#fff}
   #shots svg{width:46px;height:50px;color:#fff}
-  #shots path.m{fill:none;stroke:#ffd54a;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+  #shots path.m{fill:none;stroke:#f5aa00;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
   #shots:not(.ready){display:none}
   .mv{width:92px;height:80px;font-size:34px}
-  .jump{flex:1;min-height:80px;background:#b8862e;font-size:30px;font-weight:700;margin:0 10px}
+  .jump{flex:1;min-height:80px;background:#e51d74;font-size:30px;font-weight:700;margin:0 10px}
   .held,#shots button:active{transform:translateY(3px);filter:brightness(1.35)}
-  #over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#080c1acc;padding:14px;overflow:auto}
-  .card{background:#f6ecd2;color:#231a0c;border-radius:18px;padding:18px 22px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 14px 40px #000a;line-height:1.9;font-size:22px}
-  .card h1{font-size:40px;line-height:1.5;color:#7a2418}
-  .card h2{font-size:25px;color:#7a2418}
+  #over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#012a47cc;padding:14px;overflow:auto}
+  .card{background:#ffffff;color:#2b2b2a;border-radius:18px;padding:18px 22px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 14px 40px #000a;line-height:1.9;font-size:22px}
+  .card h1{font-size:40px;line-height:1.5;color:#c01461}
+  .card h2{font-size:25px;color:#c01461}
   .card ul{text-align:right;padding-inline-start:20px;font-size:20px}
-  .card .study{display:block;margin:10px auto 0;background:#2f6f62}
+  .card .study{display:block;margin:10px auto 0;background:#026bb0}
   .lesson{text-align:right;font-size:20px;line-height:1.8}
-  .lesson dt{font-weight:700;color:#7a2418;margin-top:6px}
+  .lesson dt{font-weight:700;color:#c01461;margin-top:6px}
   .lesson dd{padding-inline-start:12px}
-  .lesson .trap{margin-top:10px;padding:8px 12px;background:#ffe9b0;border-radius:10px}
+  .lesson .trap{margin-top:10px;padding:8px 12px;background:#ffeec2;border-radius:10px}
   .quiz{max-width:640px}
-  .lockbar{display:flex;justify-content:space-between;font-size:18px;color:#6d6455}
-  .lockbar .clock{font-size:22px;font-weight:700;color:#231a0c}
+  .lockbar{display:flex;justify-content:space-between;font-size:18px;color:#585857}
+  .lockbar .clock{font-size:22px;font-weight:700;color:#2b2b2a}
   .lockbar .clock.low{color:#c0392b}
   .lockbar .h{color:#c0392b;font-size:24px}
   .lockbar{align-items:center}
-  .tbar{height:9px;margin:6px 0 10px;background:#e3d6b8;border-radius:9px;overflow:hidden}
-  .tbar i{display:block;height:100%;width:100%;background:#2f8f5b;border-radius:9px}
+  .tbar{height:9px;margin:6px 0 10px;background:#e3e9ef;border-radius:9px;overflow:hidden}
+  .tbar i{display:block;height:100%;width:100%;background:#78b517;border-radius:9px}
   .tbar i.low{background:#c0392b}
   .steps{display:flex;justify-content:center;gap:10px;list-style:none;margin:0 0 10px;padding:0}
-  .steps li{width:34px;height:34px;line-height:34px;border-radius:50%;background:#e3d6b8;color:#6d6455;font-size:16px;text-align:center}
-  .steps li.done{background:#2f8f5b;color:#fff}
-  .steps li.now{background:#2a355f;color:#ffd54a;box-shadow:0 0 0 3px #ffd54a;font-weight:700}
-  .stem{font-size:23px;font-weight:700;line-height:1.9;margin:0 0 12px;padding:10px 14px;background:#fff6dc;border-inline-start:6px solid #7a2418;border-radius:12px;text-align:right}
-  .stem mark{background:#ffe08a;color:#231a0c;border-radius:6px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-  .blank{padding:0 14px;border:2px dashed #7a2418;border-radius:8px;background:#fff;color:#7a2418}
+  .steps li{width:34px;height:34px;line-height:34px;border-radius:50%;background:#e3e9ef;color:#585857;font-size:16px;text-align:center}
+  .steps li.done{background:#78b517;color:#fff}
+  .steps li.now{background:#026bb0;color:#f5aa00;box-shadow:0 0 0 3px #f5aa00;font-weight:700}
+  .stem{font-size:23px;font-weight:700;line-height:1.9;margin:0 0 12px;padding:10px 14px;background:#fff7e3;border-inline-start:6px solid #c01461;border-radius:12px;text-align:right}
+  .stem mark{background:#ffd98a;color:#2b2b2a;border-radius:6px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .blank{padding:0 14px;border:2px dashed #c01461;border-radius:8px;background:#fff;color:#c01461}
   .choices{display:grid;gap:9px}
-  .card .choices button{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;font-size:21px;font-weight:400;text-align:right;background:#fffaf0;color:#231a0c;border:2px solid #b89a63;border-radius:14px;box-shadow:0 3px 0 #b89a6366}
-  .card .choices button .k{flex:none;width:32px;height:32px;line-height:30px;border-radius:50%;background:#2a355f;color:#ffd54a;font-size:18px;font-weight:700;text-align:center}
-  .card .choices button.right{background:#cdeccf;border-color:#1f6b47;font-weight:700}
-  .card .choices button.right .k{background:#1f6b47;color:#fff}
+  .card .choices button{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;font-size:21px;font-weight:400;text-align:right;background:#f4f9fd;color:#2b2b2a;border:2px solid #8bb8da;border-radius:14px;box-shadow:0 3px 0 #8bb8da66}
+  .card .choices button .k{flex:none;width:32px;height:32px;line-height:30px;border-radius:50%;background:#026bb0;color:#f5aa00;font-size:18px;font-weight:700;text-align:center}
+  .card .choices button.right{background:#e3f3c6;border-color:#4d760c;font-weight:700}
+  .card .choices button.right .k{background:#4d760c;color:#fff}
   .card .choices button.wrong{background:#f6cfc9;border-color:#9c2b20}
   .card .choices button.wrong .k{background:#9c2b20;color:#fff}
   .card .fb{margin-top:12px;padding:10px 14px;border-radius:12px;text-align:right}
-  .card .fb.yes{background:#dff2e0;border:2px solid #1f6b47}
+  .card .fb.yes{background:#eef8da;border:2px solid #4d760c}
   .card .fb.nope{background:#fbe0dc;border:2px solid #9c2b20}
-  .ribbon{margin:6px -8px 12px;padding:8px 6px;font-size:clamp(20px,6.2vw,32px);white-space:nowrap;font-weight:700;color:#ffe08a;background:linear-gradient(90deg,#3a1248,#8e1555,#3a1248);border-block:4px solid #f2c14e;border-radius:6px;text-shadow:0 3px 0 #000a;box-shadow:0 6px 16px #0005}
-  .card button{margin-top:12px;background:#7a2418;padding:8px 44px;font-size:21px;font-weight:700}
-  .card .alt{background:#6d6455;font-size:16px;padding:6px 20px}
+  .ribbon{margin:6px -8px 12px;padding:8px 6px;font-size:clamp(20px,6.2vw,32px);white-space:nowrap;font-weight:700;color:#ffd98a;background:linear-gradient(90deg,#a81157,#e51d74,#a81157);border-block:4px solid #f5aa00;border-radius:6px;text-shadow:0 3px 0 #000a;box-shadow:0 6px 16px #0005}
+  .card button{margin-top:12px;background:#e51d74;padding:8px 44px;font-size:21px;font-weight:700}
+  .card .alt{background:#585857;font-size:16px;padding:6px 20px}
   @media (min-width:800px){#pad{flex-direction:row-reverse;align-items:center;justify-content:center;min-height:200px}#shots{flex:1}#moves{width:420px}#shots svg{width:58px;height:62px}}
   #view{position:relative}
-  #mute{position:absolute;left:6px;bottom:6px;z-index:6;width:40px;height:40px;border:0;border-radius:50%;background:#141b30cc;font-size:19px;padding:0}
+  #mute{position:absolute;left:6px;bottom:6px;z-index:6;width:40px;height:40px;border:0;border-radius:50%;background:#01395fcc;font-size:19px;padding:0}
   .fx{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
-  .fx .word{position:absolute;left:6%;right:6%;width:fit-content;margin:0 auto;padding:4px 24px;border-radius:24px;background:#141b30ee;top:30%;text-align:center;font-size:clamp(34px,10vw,64px);font-weight:700;color:#ffd54a;text-shadow:0 3px 0 #7a2418,0 0 18px #000a;animation:pop 1.1s ease-out forwards}
+  .fx .word{position:absolute;left:6%;right:6%;width:fit-content;margin:0 auto;padding:4px 24px;border-radius:24px;background:#01395fee;top:30%;text-align:center;font-size:clamp(34px,10vw,64px);font-weight:700;color:#f5aa00;text-shadow:0 3px 0 #c01461,0 0 18px #000a;animation:pop 1.1s ease-out forwards}
   .fx .word small{display:block;font-size:.45em;color:#fff}
   .fx.no .word{color:#fff;font-size:clamp(24px,7vw,40px)}
   .fx.no{animation:red .7s ease-out forwards}
@@ -98,7 +98,7 @@
 // وحوش: [الكلمة كما يحملها الوحش منوَّنة، ممنوعة؟، الشرح]
 // بوابات: [قبل، الكلمة، بعد، الحركة، الشرح]   الحركات: a فتحة، u ضمة، i كسرة، an/un/in تنوين
 const LEVELS=[
- {name:"سوقُ الجموع",style:"souq",tip:"منتهى الجموع وألف التأنيث",sky:["#3b2a63","#e8875a"],far:"#6b3f63",ground:"#8a5a3b",top:"#d9a066",
+ {name:"سوقُ الجموع",style:"souq",tip:"منتهى الجموع وألف التأنيث",sky:["#014a7c","#f7a8ca"],far:"#7d2b63",ground:"#8a5a3b",top:"#f5aa00",
   parts:[
    {mon:[["مساجدٌ",1,"صيغة منتهى الجموع (مَفاعِل): لا تنوَّن."],["أقلامٌ",0,"«أقلام» على «أفعال»: مصروفة."],["صحراءٌ",1,"مختومة بألف التأنيث الممدودة."]],
     gate:["صلَّيتُ في","مساجد","كثيرةٍ","a","منتهى الجموع بلا «أل» ولا إضافة: تُجر بالفتحة."]},
@@ -107,7 +107,7 @@ const LEVELS=[
    {mon:[["شعراءٌ",1,"ألف التأنيث الممدودة."],["مدارسٌ",1,"منتهى الجموع (مَفاعِل)."],["آراءٌ",0,"همزتها أصلها ياء (رأي): مصروفة."]],
     gate:["أُعجبتُ بالمـ","ـمصابيحِ","","",""]}
   ]},
- {name:"وادي الأعلام",style:"desert",tip:"العَلَم الممنوع من الصرف",sky:["#12506b","#f3cf7a"],far:"#b98a52",ground:"#9a6b33",top:"#e9c46a",
+ {name:"وادي الأعلام",style:"desert",tip:"العَلَم الممنوع من الصرف",sky:["#026bb0","#ffe3a3"],far:"#c98a12",ground:"#a66f0a",top:"#f5aa00",
   parts:[
    {mon:[["أحمدٌ",1,"علم على وزن الفعل."],["محمدٌ",0,"علم عربي مذكر بلا علة: مصروف."],["فاطمةٌ",1,"علم مؤنث."]],
     gate:["سلَّمتُ على","فاطمة","صباحًا","a","علم مؤنث: يُجر بالفتحة."]},
@@ -116,7 +116,7 @@ const LEVELS=[
    {mon:[["عُمَرٌ",1,"علم على وزن «فُعَل»."],["حضرموتٌ",1,"مركب تركيبًا مزجيًّا."],["هودٌ",0,"ثلاثي ساكن الوسط: مصروف."]],
     gate:["جاءَ","إبراهيم","مبكرًا","u","فاعل مرفوع بضمة واحدة."]}
   ]},
- {name:"غابةُ الصفات",tip:"الصفة الممنوعة من الصرف",style:"forest",sky:["#0f3b3a","#bfe3a1"],far:"#1f5c45",ground:"#4a3a26",top:"#7bb661",
+ {name:"غابةُ الصفات",tip:"الصفة الممنوعة من الصرف",style:"forest",sky:["#013a3f","#d5ecac"],far:"#3f6410",ground:"#4a3a26",top:"#78b517",
   parts:[
    {mon:[["أحمرٌ",1,"صفة على وزن «أفعل»."],["جميلٌ",0,"صفة لا علة فيها: مصروفة."],["عطشانٌ",1,"صفة على «فعلان» مؤنثها «عطشى»."]],
     gate:["مررتُ برجلٍ","عطشان","","a","صفة على «فعلان»: تُجر بالفتحة."]},
@@ -125,7 +125,7 @@ const LEVELS=[
    {mon:[["رُباعٌ",1,"عدد معدول على «فُعال»."],["أخضرٌ",1,"صفة على وزن «أفعل»."],["كريمٌ",0,"صفة مصروفة."]],
     gate:["كتبتُ بقلمٍ","أحمر","","a","صفة على «أفعل»: تُجر بالفتحة."]}
   ]},
- {name:"ميناءُ «أل» والإضافة",tip:"متى يُجر الممنوع بالكسرة؟",style:"sea",sky:["#1b2f6b","#ffb38a"],far:"#2e6f95",ground:"#6b4a32",top:"#c99a5b",
+ {name:"ميناءُ «أل» والإضافة",tip:"متى يُجر الممنوع بالكسرة؟",style:"sea",sky:["#01395f","#f8b4d0"],far:"#026bb0",ground:"#5f5f5e",top:"#f5aa00",
   parts:[
    {mon:[["قصائدٌ",1,"صيغة منتهى الجموع (فَعائل)."],["سفنٌ",0,"«سُفُن» ليست من صيغ منتهى الجموع: مصروفة."],["سلمانٌ",1,"علم بألف ونون زائدتين."]],
     gate:["سِرتُ في","شوارع","المدينةِ","i","أضيفت «شوارع» فتُجر بالكسرة."]},
@@ -134,7 +134,7 @@ const LEVELS=[
    {mon:[["يزيدٌ",1,"علم على صورة الفعل."],["كبرياءٌ",1,"ألف التأنيث الممدودة."],["أنباءٌ",0,"همزتها أصلية (ن ب أ): مصروفة."]],
     gate:["رسَت السفنُ في","موانئ","بعيدةٍ","a","بلا «أل» ولا إضافة: تُجر بالفتحة."]}
   ]},
- {name:"قلعةُ ملكِ التنوين",tip:"مراجعة على كل ما سبق",style:"castle",sky:["#070b1f","#34406e"],far:"#1c2448",ground:"#3a3f5c",top:"#7d86b0",
+ {name:"قلعةُ ملكِ التنوين",tip:"مراجعة على كل ما سبق",style:"castle",sky:["#011a2e","#8c1148"],far:"#01395f",ground:"#3f3f3e",top:"#e51d74",
   parts:[
    {mon:[["مروانٌ",1,"علم بألف ونون زائدتين."],["أعداءٌ",0,"همزتها أصلها واو (عدو): مصروفة."],["طلحةٌ",1,"علم مختوم بالتاء."]],
     gate:["زرتُ","دمشق","العامَ الماضيَ","a","مفعول به ممنوع من الصرف: فتحة بلا تنوين."]},
@@ -176,7 +176,7 @@ function glyphURL(k,color){
   const o=document.createElement("canvas");o.width=192;o.height=96;
   glyph(o.getContext("2d"),k,96,48,80,color);return o.toDataURL();
 }
-const icon=k=>`<svg viewBox="-4 0 56 62" aria-hidden="true"><circle cx="24" cy="34" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" opacity=".7"/>${GLYPH[k]?`<image href="${glyphURL(k,"#ffd54a")}" x="-6" y="-4" width="60" height="30"/>`:SHAPES[k].map(d=>`<path class="m" d="${d}"/>`).join("")}</svg>`;
+const icon=k=>`<svg viewBox="-4 0 56 62" aria-hidden="true"><circle cx="24" cy="34" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" opacity=".7"/>${GLYPH[k]?`<image href="${glyphURL(k,"#f5aa00")}" x="-6" y="-4" width="60" height="30"/>`:SHAPES[k].map(d=>`<path class="m" d="${d}"/>`).join("")}</svg>`;
 // الحركة وحدها على اللوحة، متمركزة في (x,y)
 function mark(k,x,y,sc,color,edge){
   if(GLYPH[k]){glyph(g,k,x,y,34*sc,color,edge);return;}
@@ -327,7 +327,7 @@ function ask(gt){
   quiz={left:LIMIT,out:()=>answer(null)};
 }
 function openGate(gt){
-  state="play";gt.open=true;checkpoint=gt.x+40;hearts=MAXH;sfx.gate();layer("party",confetti(30),1900);burst(gt.x,GY-90,"#ffd54a",30);toast("انفتحت البوابة!",2.5);
+  state="play";gt.open=true;checkpoint=gt.x+40;hearts=MAXH;sfx.gate();layer("party",confetti(30),1900);burst(gt.x,GY-90,"#f5aa00",30);toast("انفتحت البوابة!",2.5);
 }
 
 // ===================== المحرك =====================
@@ -479,7 +479,7 @@ function land(){
   const q=t.q;
   if(k===q[3]){
     score+=50;good();const solved=`${q[0]} ${q[1]}${MARK[q[3]]} ${q[2]}`;
-    burst(t.boss?boss.x:t.gate.x,GY-90,"#f2c14e",26);sfx.gate();
+    burst(t.boss?boss.x:t.gate.x,GY-90,"#f5aa00",26);sfx.gate();
     if(t.boss){
       boss.hp--;boss.i++;boss.hurt=.6;balls=[];boss.cool=2.6;
       if(boss.hp===0){sfx.win();setTimeout(win,900);} else toast("إصابة! "+solved);
@@ -553,7 +553,7 @@ function step(dt){
     if(Math.abs(h.x-m.x)<40&&h.y>m.y-56&&oy<=m.y+4){
       if(h.vy>0&&oy<=m.y-18){
         // الدوس = حكم بأنها ممنوعة
-        h.vy=-520;h.y=m.y-57;m.dead=true;burst(m.x,m.y-40,"#ffd54a",18);
+        h.vy=-520;h.y=m.y-57;m.dead=true;burst(m.x,m.y-40,"#f5aa00",18);
         if(m.bad){score+=20;sfx.stomp();good();toast(`صحيح. ${word}: ${m.why}`,3);}
         else{hurt(m.why,`${m.word}: تنوينها صحيح، وكان يجب أن تتركها`);return;}
       }else{
@@ -598,9 +598,9 @@ function tag(word,x,y){
 }
 // شكل واحد لكل حركة وتنوين في اللعبة كلها
 function orb(k,x,y,r,sc){
-  g.save();g.shadowColor="#ffd54a";g.shadowBlur=16*scale;circle(x,y,r,"#2a355f");g.restore();
-  g.strokeStyle="#ffd54a";g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,6.29);g.stroke();
-  mark(k,x,y,sc,"#ffd54a","#0b1020");
+  g.save();g.shadowColor="#f5aa00";g.shadowBlur=16*scale;circle(x,y,r,"#026bb0");g.restore();
+  g.strokeStyle="#f5aa00";g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,6.29);g.stroke();
+  mark(k,x,y,sc,"#f5aa00","#012a47");
 }
 // جملة البوابة: الكلمة المطلوبة بلون مميز
 function banner(t){
@@ -610,14 +610,14 @@ function banner(t){
   const gap=12,rows=[[]];let used=0;
   words.forEach((s,i)=>{const n=g.measureText(s).width;if(used+n>w-36&&rows.at(-1).length){rows.push([]);used=0;}rows.at(-1).push({s,n,i});used+=n+gap;});
   const h=rows.length*52+52;
-  rr(x-w/2,y,w,h,18,"#fffaf0","#7a2418");
+  rr(x-w/2,y,w,h,18,"#f4f9fd","#c01461");
   rows.forEach((row,r)=>{
     let right=x+(row.reduce((a,b)=>a+b.n+gap,-gap))/2;
     for(const it of row){const cx=right-it.n/2,cy=y+46+r*52;
-      if(it.i===hot)rr(right-it.n-5,cy-35,it.n+10,48,10,"#ffe08a","#c0392b");
+      if(it.i===hot)rr(right-it.n-5,cy-35,it.n+10,48,10,"#ffd98a","#c0392b");
       text(it.s,cx,cy,36,"#15100a");right-=it.n+gap;}
   });
-  text(t.left?`احكم على كل الوحوش أولًا (باقي ${t.left})`:t.boss?"اضرب بالحركة الصحيحة":`القفل 1 من ${LOCKS} · ⏱ ${Math.ceil(t.gate.time)}`,x,y+h-14,23,"#8a1f12");
+  text(t.left?`احكم على كل الوحوش أولًا (باقي ${t.left})`:t.boss?"اضرب بالحركة الصحيحة":`القفل 1 من ${LOCKS} · ⏱ ${Math.ceil(t.gate.time)}`,x,y+h-14,23,"#c01461");
 }
 function backdrop(L){
   const s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,L.sky[0]);s.addColorStop(1,L.sky[1]);
@@ -646,13 +646,13 @@ function drawHero(){
   g.strokeStyle="#1d2340";g.lineWidth=8;g.lineCap="round";g.beginPath();g.moveTo(-5,-20);g.lineTo(-5-sw,-4);g.moveTo(6,-20);g.lineTo(6+sw,-4);g.stroke();
   rr(-13,-48,27,32,9,"#2f7f8f");
   circle(1,-59,14,"#eab98a");circle(7,-61,2.6,"#1b1b1b");
-  g.fillStyle="#f4f1e8";g.beginPath();g.arc(0,-64,15,Math.PI*.95,Math.PI*2.05);g.fill();rr(-16,-67,31,7,3,"#f2c14e");
-  g.strokeStyle="#f2c14e";g.lineWidth=6;g.beginPath();g.moveTo(8,-30);g.lineTo(30,-52);g.stroke();circle(32,-54,4,"#1d1b18");
+  g.fillStyle="#f4f1e8";g.beginPath();g.arc(0,-64,15,Math.PI*.95,Math.PI*2.05);g.fill();rr(-16,-67,31,7,3,"#f5aa00");
+  g.strokeStyle="#f5aa00";g.lineWidth=6;g.beginPath();g.moveTo(8,-30);g.lineTo(30,-52);g.stroke();circle(32,-54,4,"#1d1b18");
   g.restore();
 }
 function drawMon(m){
   const x=sx(m.x),y=m.y;if(x<-80||x>W+80)return;
-  const b=Math.abs(Math.sin(time*5+m.home))*5,col="#8e5bd0";
+  const b=Math.abs(Math.sin(time*5+m.home))*5,col="#e51d74";
   g.fillStyle=col;g.beginPath();g.ellipse(x,y-22-b,27,22+b*.4,0,0,6.29);g.fill();
   g.beginPath();g.moveTo(x-22,y-36-b);g.lineTo(x-26,y-56-b);g.lineTo(x-8,y-42-b);g.moveTo(x+22,y-36-b);g.lineTo(x+26,y-56-b);g.lineTo(x+8,y-42-b);g.fill();
   circle(x-9,y-28-b,7,"#fff");circle(x+9,y-28-b,7,"#fff");circle(x-9,y-27-b,3,"#111");circle(x+9,y-27-b,3,"#111");
@@ -670,7 +670,7 @@ function drawGate(q){
   }
   for(const d of[-48,30])rr(x+d,GY-230,18,230,4,"#4a4058","#241d30");
   rr(x-58,GY-250,116,30,10,"#4a4058","#241d30");
-  if(!q.open)text("؟",x,GY-92+q.drop,44,"#f2c14e");else q.drop=Math.min(200,q.drop+5);
+  if(!q.open)text("؟",x,GY-92+q.drop,44,"#f5aa00");else q.drop=Math.min(200,q.drop+5);
 }
 function draw(){
   g.setTransform(scale,0,0,scale,0,0);
@@ -690,8 +690,8 @@ function draw(){
   if(boss&&boss.hp>0){
     const x=sx(boss.x),y=GY-70+Math.sin(time*2)*8;
     g.globalAlpha=boss.hurt>0&&Math.floor(time*16)%2?.35:1;
-    circle(x,y,68,"#5a2a78");circle(x-24,y-12,15,"#fff");circle(x+24,y-12,15,"#fff");circle(x-20,y-10,7,"#c0392b");circle(x+28,y-10,7,"#c0392b");
-    g.fillStyle="#f2c14e";g.beginPath();g.moveTo(x-46,y-58);g.lineTo(x-52,y-106);g.lineTo(x-22,y-80);g.lineTo(x,y-118);g.lineTo(x+22,y-80);g.lineTo(x+52,y-106);g.lineTo(x+46,y-58);g.fill();
+    circle(x,y,68,"#c01461");circle(x-24,y-12,15,"#fff");circle(x+24,y-12,15,"#fff");circle(x-20,y-10,7,"#c0392b");circle(x+28,y-10,7,"#c0392b");
+    g.fillStyle="#f5aa00";g.beginPath();g.moveTo(x-46,y-58);g.lineTo(x-52,y-106);g.lineTo(x-22,y-80);g.lineTo(x,y-118);g.lineTo(x+22,y-80);g.lineTo(x+52,y-106);g.lineTo(x+46,y-58);g.fill();
     ["un","in","an"].forEach((k,i)=>orb(k,x+40-i*40,y+34,19,.65));g.globalAlpha=1;
     for(let i=0;i<BOSS.length;i++)circle(x-48+i*24,y-134,8,i<boss.hp?"#ff5d5d":"#ffffff33");
   }
@@ -705,7 +705,7 @@ function draw(){
   rr(12,12,230,46,14,"#000c");text(`المرحلة ${li+1} · ${score}`,127,44,26,"#ffffff");
   const t=target();
   if(t)banner(t);
-  if(toastT>0){const w=Math.min(W-24,620);const b=cv.height/scale,L2=wrap(toastText,w-28,26),h=L2.length*40+18;rr(W/2-w/2,b-h-10,w,h,14,"#000e","#ffd54a");L2.forEach((l,i)=>text(l,W/2,b-h+22+i*40,26,"#ffffff"));}
+  if(toastT>0){const w=Math.min(W-24,620);const b=cv.height/scale,L2=wrap(toastText,w-28,26),h=L2.length*40+18;rr(W/2-w/2,b-h-10,w,h,14,"#000e","#f5aa00");L2.forEach((l,i)=>text(l,W/2,b-h+22+i*40,26,"#ffffff"));}
   const ready=!!t&&!t.left;
   if(shotsEl.classList.contains("ready")!==ready){shotsEl.classList.toggle("ready",ready);resize();}
 }
